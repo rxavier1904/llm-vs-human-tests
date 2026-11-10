@@ -1,0 +1,51 @@
+# Repositórios analisados, snapshot e módulos.
+# Cada responsável preenche o seu bloco na Fase 0 (até 11/11).
+# Snapshot = último commit do branch principal anterior a 2021-01-01.
+
+cutoff_date: "2021-01-01"
+python_version: "3.10"
+
+repos:
+  - name: sortedcontainers
+    url: https://github.com/grantjenks/python-sortedcontainers
+    domain: estruturas de dados
+    owner: Danilo
+    status: a verificar        # a verificar | aprovado | substituído
+    snapshot_commit: null      # preenchido por scripts/checkout_snapshot.py
+    modules: []                # ex.: {path: pacote/modulo.py, test: tests/test_modulo.py, import: pacote.modulo}
+
+  - name: python-dateutil
+    url: https://github.com/dateutil/dateutil
+    domain: manipulação de datas
+    owner: Theo
+    status: a verificar
+    snapshot_commit: null
+    modules: []
+
+  - name: humanize
+    url: https://github.com/python-humanize/humanize
+    domain: formatação de texto
+    owner: Ton
+    status: a verificar
+    snapshot_commit: null
+    modules: []
+
+  - name: marshmallow
+    url: https://github.com/marshmallow-code/marshmallow
+    domain: serialização e validação
+    owner: Vitor
+    status: a verificar
+    snapshot_commit: null
+    modules: []
+
+reserves:
+  - name: toolz
+    url: https://github.com/pytoolz/toolz
+    domain: programação funcional
+  - name: boltons
+    url: https://github.com/mahmoud/boltons
+    domain: utilitários diversos
+
+# Registro de substituições (entra no artigo)
+substitutions: []
+  # - {from: humanize, to: toolz, reason: "suíte do snapshot falha em Python 3.10", date: "2026-11-11", by: Ton}
