@@ -1,10 +1,10 @@
 # Parâmetros do LLM, registrados no início da coleta e fixos durante todo o estudo.
 provider: google-ai-studio
-model: null            # identificador exato, ex.: gemini-x.y-... (preencher na Fase 0)
-model_version: null
-temperature: null
-top_p: null
-max_output_tokens: null
+model: gemini-3.6-flash   # escolhido em 10/11 (camada gratuita estável; 3.7/3.8 davam 503)
+model_version: 3.6-flash-07-2026   # campo version de models.get em 10/11
+temperature: 1.0      # padrão recomendado pelo Google para o Gemini 3
+top_p: 0.95
+max_output_tokens: 32768
 generations_per_module: 3
 max_fix_iterations: 3
 flaky_reruns: 3
