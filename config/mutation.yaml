@@ -1,0 +1,6 @@
+# Configuração base do cosmic-ray, idêntica para todas as suítes.
+# scripts/run_mutation.py gera a config de cada módulo/suíte a partir daqui,
+# preenchendo module-path e test-command (pytest -x só na suíte medida).
+timeout: 30.0            # segundos por mutante; estourar conta como morto (timeout)
+excluded_modules: []
+distributor: local
