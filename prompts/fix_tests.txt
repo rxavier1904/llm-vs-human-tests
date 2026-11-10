@@ -1,0 +1,9 @@
+Ao executar o arquivo de testes com pytest contra o módulo original, a saída foi:
+
+```
+{saida_pytest}
+```
+
+Corrija o arquivo de testes para que ele seja coletado e os testes passem no
+código original. Responda apenas com o código completo do arquivo de teste,
+sem explicações.
