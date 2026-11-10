@@ -1,51 +1,84 @@
 # Repositórios analisados, snapshot e módulos.
-# Cada responsável preenche o seu bloco na Fase 0 (até 11/11).
-# Snapshot = último commit do branch principal anterior a 2021-01-01.
+# Snapshot = último commit do branch principal (first-parent) anterior a cutoff_date.
+# Validado em 10/11 com Python 3.10 e pytest 8.4.2: todas as suítes de módulo abaixo passam.
+# Os módulos são uma proposta: cada responsável confere a correspondência à mão.
 
 cutoff_date: "2021-01-01"
 python_version: "3.10"
 
 repos:
-  - name: sortedcontainers
-    url: https://github.com/grantjenks/python-sortedcontainers
-    domain: estruturas de dados
+  - name: boltons
+    url: https://github.com/mahmoud/boltons
+    domain: estruturas de dados e utilitários
     owner: Danilo
-    status: a verificar        # a verificar | aprovado | substituído
-    snapshot_commit: null      # preenchido por scripts/checkout_snapshot.py
-    modules: []                # ex.: {path: pacote/modulo.py, test: tests/test_modulo.py, import: pacote.modulo}
+    status: aprovado
+    snapshot_commit: 29320d636a4a0c099f948d864bcb3418f638d0d7   # 2020-08-11
+    install: ["-e ."]
+    extra_deps: []
+    # A suíte completa não coleta em 3.10 (tests/test_ecoutils.py usa pprint._safe_repr,
+    # removido no 3.10). As suítes dos módulos escolhidos passam isoladamente.
+    modules:
+      - {path: boltons/listutils.py, test: tests/test_listutils.py, import: boltons.listutils}      # 328 linhas, 2 testes
+      - {path: boltons/queueutils.py, test: tests/test_queueutils.py, import: boltons.queueutils}   # 194 linhas, 2 testes
+      - {path: boltons/mathutils.py, test: tests/test_mathutils.py, import: boltons.mathutils}      # 229 linhas, 11 testes
+      - {path: boltons/formatutils.py, test: tests/test_formatutils.py, import: boltons.formatutils} # 333 linhas, 5 testes
 
   - name: python-dateutil
     url: https://github.com/dateutil/dateutil
     domain: manipulação de datas
     owner: Theo
-    status: a verificar
-    snapshot_commit: null
-    modules: []
+    status: aprovado
+    snapshot_commit: 24caabfb63c7dcbf6499b3ee5b6140e6b7da0d8a   # 2020-09-28
+    install: ["-e ."]
+    extra_deps: [six, freezegun, hypothesis, pytest-cov]   # requirements-dev.txt do snapshot
+    # Fora das suítes escolhidas, 1 teste (test_internals.py) usa pytest.warns(None),
+    # removido no pytest 7. Não afeta os módulos abaixo.
+    modules:
+      - {path: dateutil/parser/isoparser.py, test: dateutil/test/test_isoparser.py, import: dateutil.parser.isoparser}  # 411 linhas, 563 testes
+      - {path: dateutil/easter.py, test: dateutil/test/test_easter.py, import: dateutil.easter}   # 89 linhas, 163 testes
+      - {path: dateutil/utils.py, test: dateutil/test/test_utils.py, import: dateutil.utils}      # 71 linhas, 7 testes
 
   - name: humanize
     url: https://github.com/python-humanize/humanize
     domain: formatação de texto
     owner: Ton
-    status: a verificar
-    snapshot_commit: null
-    modules: []
+    status: aprovado
+    snapshot_commit: a0f03c137ab33a9b4896789b94edb95ab635f9df   # 2020-12-12
+    install: ["-e .[tests]"]
+    extra_deps: ["setuptools<81"]   # o snapshot importa pkg_resources
+    modules:
+      - {path: src/humanize/number.py, test: tests/test_number.py, import: humanize.number}       # 365 linhas, 90 testes
+      - {path: src/humanize/i18n.py, test: tests/test_i18n.py, import: humanize.i18n}             # 150 linhas, 7 testes
+      - {path: src/humanize/filesize.py, test: tests/test_filesize.py, import: humanize.filesize} # 70 linhas, 20 testes
+      # candidato: src/humanize/time.py (534 linhas, pouco acima do limite; 261 testes)
 
   - name: marshmallow
     url: https://github.com/marshmallow-code/marshmallow
     domain: serialização e validação
     owner: Vitor
-    status: a verificar
-    snapshot_commit: null
-    modules: []
+    status: aprovado
+    snapshot_commit: e0bc19ed1d3902f27e378976f92e739dc6183f74   # 2020-12-25, branch dev
+    install: ["-e .[tests]"]
+    extra_deps: []
+    modules:
+      - {path: src/marshmallow/decorators.py, test: tests/test_decorators.py, import: marshmallow.decorators}    # 199 linhas, 36 testes
+      - {path: src/marshmallow/error_store.py, test: tests/test_error_store.py, import: marshmallow.error_store} # 60 linhas, 29 testes
+      - {path: src/marshmallow/utils.py, test: tests/test_utils.py, import: marshmallow.utils}                   # 325 linhas, 32 testes
+      - {path: src/marshmallow/exceptions.py, test: tests/test_exceptions.py, import: marshmallow.exceptions}    # 68 linhas, 5 testes
 
 reserves:
   - name: toolz
     url: https://github.com/pytoolz/toolz
     domain: programação funcional
-  - name: boltons
-    url: https://github.com/mahmoud/boltons
-    domain: utilitários diversos
+    note: "só 1 módulo elegível fora do sandbox (dicttoolz.py); suíte completa tem 1 falha em 3.10"
 
 # Registro de substituições (entra no artigo)
-substitutions: []
-  # - {from: humanize, to: toolz, reason: "suíte do snapshot falha em Python 3.10", date: "2026-11-11", by: Ton}
+substitutions:
+  - from: sortedcontainers
+    to: boltons
+    date: "2026-11-10"
+    reason: >
+      Nenhum módulo elegível: sortedlist.py (2646 linhas), sorteddict.py (789) e
+      sortedset.py (733) passam de 500 linhas, e os testes se chamam
+      test_coverage_*.py, sem correspondência pelo nome do módulo. A suíte em si
+      passa em 3.10 (362 testes).
