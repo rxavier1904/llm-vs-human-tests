@@ -8,8 +8,13 @@ Ambiente separado da coleta:
 python -m venv .venv-analysis
 source .venv-analysis/bin/activate
 pip install -r requirements-analysis.txt
-jupyter notebook analysis/
+python analysis/analise.py          # tabelas em analysis/tables/, gráficos em analysis/figures/
+jupyter notebook analysis/analise.ipynb
 ```
+
+- `analise.py`: toda a lógica (pareamento, testes, gráficos), importável e rodável direto
+- `analise.ipynb`: mostra as tabelas e os gráficos; commite sem as saídas (*Clear All Outputs*)
+- Para tirar um módulo da análise, adicione o caminho em `EXCLUDED_MODULES` e registre o motivo
 
 Entradas: `results/metrics.csv`, `results/mutants.csv` e `results/llm_generations.csv`.
 
