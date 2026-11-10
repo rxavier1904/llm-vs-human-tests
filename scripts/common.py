@@ -91,13 +91,35 @@ def module_slug(module_path: str) -> str:
     return Path(module_path).stem
 
 
+class placed_test:
+    """Escreve um arquivo de teste dentro do repositório analisado e o remove ao sair.
+
+    O arquivo fica na mesma pasta do teste humano do módulo, para usar o mesmo
+    conftest.py e a mesma configuração do pytest. Devolve o caminho relativo à
+    raiz do repositório.
+    """
+
+    def __init__(self, repo: str, module_path: str, source: str, name: str):
+        self.module = get_module(repo, module_path)
+        self.relative = Path(self.module["test"]).with_name(name)
+        self.path = repo_dir(repo) / self.relative
+        self.source = source
+
+    def __enter__(self) -> str:
+        self.path.write_text(self.source, encoding="utf-8")
+        return str(self.relative)
+
+    def __exit__(self, *exc) -> None:
+        if self.path.exists():
+            self.path.unlink()
+
+
 class suite_in_repo:
-    """Coloca a suíte a medir dentro do repositório analisado e devolve o caminho relativo.
+    """Devolve o caminho (relativo ao repositório) da suíte a medir.
 
     Suíte humana: o próprio arquivo de teste do snapshot.
-    Suíte do LLM: generated_tests/<repo>/<modulo>/gen<N>/final.py é copiado para a
-    mesma pasta do teste humano, para usar o mesmo conftest.py e configuração do
-    pytest, e removido ao sair.
+    Suíte do LLM: generated_tests/<repo>/<modulo>/gen<N>/final.py, colocado na
+    pasta do teste humano enquanto durar o bloco (ver placed_test).
 
         with suite_in_repo(repo, module, "llm", 1) as test_path:
             ...
@@ -108,25 +130,25 @@ class suite_in_repo:
             raise ValueError(f"suíte inválida: {suite}")
         if suite == SUITE_LLM and not generation:
             raise ValueError("a suíte llm precisa de --generation")
-        self.repo, self.suite, self.generation = repo, suite, generation
         self.module = get_module(repo, module_path)
-        self.copied: Path | None = None
+        self.placed: placed_test | None = None
+        if suite == SUITE_LLM:
+            source = generation_dir(repo, module_path, generation) / "final.py"
+            if not source.exists():
+                raise SystemExit(f"suíte gerada não encontrada: {source}")
+            self.placed = placed_test(repo, module_path, source.read_text(encoding="utf-8"),
+                                      llm_test_name(module_path, generation))
 
     def __enter__(self) -> str:
-        human_test = Path(self.module["test"])
-        if self.suite == SUITE_HUMAN:
-            return str(human_test)
-        source = generation_dir(self.repo, self.module["path"], self.generation) / "final.py"
-        if not source.exists():
-            raise SystemExit(f"suíte gerada não encontrada: {source}")
-        target = human_test.with_name(f"test_{module_slug(self.module['path'])}_llm_gen{self.generation}.py")
-        self.copied = repo_dir(self.repo) / target
-        self.copied.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
-        return str(target)
+        return self.placed.__enter__() if self.placed else self.module["test"]
 
     def __exit__(self, *exc) -> None:
-        if self.copied and self.copied.exists():
-            self.copied.unlink()
+        if self.placed:
+            self.placed.__exit__(*exc)
+
+
+def llm_test_name(module_path: str, generation: int) -> str:
+    return f"test_{module_slug(module_path)}_llm_gen{generation}.py"
 
 
 def pytest_args(test_path: str) -> list[str]:
