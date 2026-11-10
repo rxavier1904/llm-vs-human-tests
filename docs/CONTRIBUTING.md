@@ -41,6 +41,6 @@ data: resultados do módulo sortedlist
 
 - **A chave da API nunca vai para o GitHub.** Ela fica só no `.env`.
 - **Não corrija testes gerados à mão.** O pipeline registra tudo; a autoria precisa ser da IA.
-- **Não altere `config/llm.yaml`, `config/mutation.toml` nem as versões do `requirements.txt` durante a coleta** sem combinar com a equipe, pois isso invalida a comparação.
+- **Não altere `config/llm.yaml`, `config/mutation.yaml` nem as versões do `requirements.txt` durante a coleta** sem combinar com a equipe, pois isso invalida a comparação.
 - **Toda substituição de repositório ou módulo** vai em `substitutions` no `config/repos.yaml`, com o motivo.
 - **Não edite à mão os CSVs de `results/`.** Eles são escritos pelos scripts.
