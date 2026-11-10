@@ -93,12 +93,12 @@ Os resultados vão para `results/` e `generated_tests/`. Suba-os numa branch `da
 | Pessoa | Repositório da coleta | Frente transversal |
 | --- | --- | --- |
 | Rafa | (dono do pipeline) | `checkout_snapshot`, `generate_llm`, `run_module`, consolidação dos dados |
-| Danilo | sortedcontainers | `run_coverage`, `run_mutation`, categorias de operadores |
+| Danilo | boltons | `run_coverage`, `run_mutation`, categorias de operadores |
 | Theo | python-dateutil | `assert_density`, `similarity` |
 | Ton | humanize | Notebook de análise |
 | Vitor | marshmallow | Artigo e apresentação |
 
-Reservas, caso algum repositório não passe nos critérios: toolz e boltons.
+Reserva, caso algum repositório não passe nos critérios: toolz. O sortedcontainers foi substituído pelo boltons (motivo em `config/repos.yaml`).
 
 ## Cronograma
 

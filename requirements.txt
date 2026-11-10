@@ -1,6 +1,7 @@
 # Ferramentas do pipeline, instaladas no venv (Python 3.10) de cada repositório analisado.
 # Versões fixadas: não atualize durante o estudo.
-pytest==9.2.0
+# pytest 8.4.x: o 9.x quebra a coleta do python-dateutil (filterwarnings=error)
+pytest==8.4.2
 coverage==7.16.2
 cosmic-ray==8.9.0
 google-genai==2.33.0
