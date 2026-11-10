@@ -1,0 +1,8 @@
+# Ferramentas do pipeline, instaladas no venv (Python 3.10) de cada repositório analisado.
+# Versões fixadas: não atualize durante o estudo.
+pytest==9.2.0
+coverage==7.16.2
+cosmic-ray==8.9.0
+google-genai==2.33.0
+pyyaml==6.0.3
+python-dotenv==1.2.4

@@ -1,0 +1,25 @@
+# Segredos
+.env
+
+# Clones dos repositórios analisados (código de terceiros, fora do versionamento)
+workdir/
+
+# Ambientes e caches Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.sqlite
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

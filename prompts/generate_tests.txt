@@ -1,0 +1,9 @@
+Você é um desenvolvedor Python experiente. Escreva uma suíte de testes
+unitários em pytest para o módulo abaixo, importado como `{caminho}`.
+Os testes devem verificar o comportamento das funções e classes públicas,
+incluindo casos de borda. Responda apenas com o código do arquivo de
+teste, sem explicações.
+
+```python
+{codigo_do_modulo}
+```
