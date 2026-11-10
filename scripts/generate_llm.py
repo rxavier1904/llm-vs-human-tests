@@ -136,6 +136,10 @@ def remove_functions(source: str, targets: set[tuple[str | None, str]]) -> tuple
 # Gemini
 # ---------------------------------------------------------------------------
 
+class DailyQuotaExceeded(RuntimeError):
+    """A cota diária de pedidos do modelo acabou; a coleta continua no dia seguinte."""
+
+
 def load_env() -> None:
     env = ROOT / ".env"
     if env.exists():
@@ -162,6 +166,9 @@ def send(chat, message: str, settings: dict, log: dict) -> str:
         except (errors.ClientError, errors.ServerError) as exc:
             code = getattr(exc, "code", None)
             write_log({**log, "prompt": message, "error": str(exc), "attempt": attempt})
+            if code == 429 and "PerDay" in str(exc):
+                # cota diária da camada gratuita: esperar não adianta, só volta no dia seguinte
+                raise DailyQuotaExceeded(str(exc)) from exc
             if code not in (429, 500, 503) or attempt == MAX_RETRIES:
                 raise
             delay = min(delay * 2, 300)
@@ -264,7 +271,11 @@ def main() -> None:
         if (generation_dir(args.repo, args.module, n) / "meta.json").exists():
             print(f"geração {n}: já feita, pulando")
             continue
-        row = generate(client, args.repo, args.module, n, settings)
+        try:
+            row = generate(client, args.repo, args.module, n, settings)
+        except DailyQuotaExceeded:
+            print(f"geração {n}: cota diária do Gemini esgotada, rode de novo amanhã")
+            raise SystemExit(3)
         print(f"geração {n}: válida={row['valid']} iterações={row['iterations_used']} "
               f"testes={row['tests_initial']}->{row['tests_final']}")
 
