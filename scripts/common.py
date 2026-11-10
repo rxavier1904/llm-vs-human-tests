@@ -59,7 +59,7 @@ def append_rows(csv_path: Path, rows: list[dict]) -> None:
     with open(csv_path, encoding="utf-8", newline="") as f:
         header = next(csv.reader(f))
     with open(csv_path, "a", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=header)
+        writer = csv.DictWriter(f, fieldnames=header, lineterminator="\n")
         for row in rows:
             unknown = set(row) - set(header)
             if unknown:
