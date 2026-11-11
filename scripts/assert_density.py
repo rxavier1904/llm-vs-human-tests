@@ -6,7 +6,7 @@ Uso:
     python scripts/assert_density.py caminho/para/test_arquivo.py
 
 Conta, via ast:
-    test_functions     funções def test_* (no módulo ou dentro de classes Test*)
+    test_functions     funções def test_* (no módulo, em classes Test* ou em subclasses de TestCase)
     assertions         - cada comando `assert`
                        - cada pytest.raises / pytest.warns / pytest.deprecated_call
                          (com ou sem `with`)
@@ -33,9 +33,20 @@ def _is_test_function(node: ast.AST) -> bool:
     return isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test")
 
 
+def _is_test_class(node: ast.ClassDef) -> bool:
+    """Classe Test* (pytest) ou subclasse de *TestCase (unittest, qualquer nome)."""
+    if node.name.startswith("Test"):
+        return True
+    for base in node.bases:
+        name = base.attr if isinstance(base, ast.Attribute) else getattr(base, "id", "")
+        if name.endswith("TestCase"):
+            return True
+    return False
+
+
 def _test_functions(tree: ast.Module) -> list[ast.AST]:
     found = [n for n in tree.body if _is_test_function(n)]
-    for cls in (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name.startswith("Test")):
+    for cls in (n for n in tree.body if isinstance(n, ast.ClassDef) and _is_test_class(n)):
         found += [n for n in cls.body if _is_test_function(n)]
     return found
 
