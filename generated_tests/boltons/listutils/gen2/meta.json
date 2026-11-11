@@ -1,0 +1,16 @@
+{
+  "repo": "boltons",
+  "module": "boltons/listutils.py",
+  "generation": 2,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 23,
+  "tests_passing_iter0": 16,
+  "tests_passing_iter1": 22,
+  "tests_passing_iter2": 23,
+  "iterations_used": 2,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 23,
+  "valid": true
+}
