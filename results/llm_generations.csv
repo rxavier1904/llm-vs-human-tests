@@ -9,3 +9,15 @@ boltons,boltons/listutils.py,2,True,2,23,16,22,23,,0,0,23,True
 boltons,boltons/listutils.py,3,True,2,22,18,21,22,,0,0,22,True
 boltons,boltons/queueutils.py,1,True,0,46,46,,,,0,0,46,True
 boltons,boltons/queueutils.py,2,True,0,26,26,,,,0,0,26,True
+boltons,boltons/queueutils.py,3,True,0,30,30,,,,0,0,30,True
+boltons,boltons/mathutils.py,1,True,0,34,34,,,,0,0,34,True
+boltons,boltons/mathutils.py,2,True,0,45,45,,,,0,0,45,True
+boltons,boltons/mathutils.py,3,True,0,37,37,,,,0,0,37,True
+boltons,boltons/formatutils.py,1,True,1,40,39,40,,,0,0,40,True
+boltons,boltons/formatutils.py,2,True,0,26,26,,,,0,0,26,True
+boltons,boltons/formatutils.py,3,True,1,32,31,32,,,0,0,32,True
+python-dateutil,dateutil/parser/isoparser.py,1,True,1,78,77,78,,,0,0,78,True
+python-dateutil,dateutil/parser/isoparser.py,2,True,1,80,76,79,,,0,0,79,True
+python-dateutil,dateutil/parser/isoparser.py,3,True,1,86,80,86,,,0,0,86,True
+python-dateutil,dateutil/utils.py,3,True,0,11,11,,,,0,0,11,True
+humanize,src/humanize/number.py,1,True,1,82,81,82,,,0,0,82,True

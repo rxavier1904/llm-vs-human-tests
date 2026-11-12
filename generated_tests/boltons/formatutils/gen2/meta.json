@@ -1,0 +1,14 @@
+{
+  "repo": "boltons",
+  "module": "boltons/formatutils.py",
+  "generation": 2,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 26,
+  "tests_passing_iter0": 26,
+  "iterations_used": 0,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 26,
+  "valid": true
+}

@@ -1,0 +1,15 @@
+{
+  "repo": "python-dateutil",
+  "module": "dateutil/parser/isoparser.py",
+  "generation": 3,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 86,
+  "tests_passing_iter0": 80,
+  "tests_passing_iter1": 86,
+  "iterations_used": 1,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 86,
+  "valid": true
+}
