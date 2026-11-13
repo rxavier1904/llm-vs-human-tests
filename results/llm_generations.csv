@@ -21,3 +21,11 @@ python-dateutil,dateutil/parser/isoparser.py,2,True,1,80,76,79,,,0,0,79,True
 python-dateutil,dateutil/parser/isoparser.py,3,True,1,86,80,86,,,0,0,86,True
 python-dateutil,dateutil/utils.py,3,True,0,11,11,,,,0,0,11,True
 humanize,src/humanize/number.py,1,True,1,82,81,82,,,0,0,82,True
+humanize,src/humanize/number.py,2,True,1,117,116,118,,,0,0,118,True
+humanize,src/humanize/number.py,3,True,1,99,98,100,,,0,0,100,True
+humanize,src/humanize/i18n.py,1,True,0,13,13,,,,0,0,13,True
+humanize,src/humanize/i18n.py,2,True,0,17,17,,,,0,0,17,True
+humanize,src/humanize/i18n.py,3,True,0,17,17,,,,0,0,17,True
+humanize,src/humanize/filesize.py,1,True,1,19,18,19,,,0,0,19,True
+humanize,src/humanize/filesize.py,2,True,1,61,59,61,,,0,0,61,True
+humanize,src/humanize/filesize.py,3,True,1,65,62,66,,,0,0,66,True
