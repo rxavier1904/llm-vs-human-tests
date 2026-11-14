@@ -35,3 +35,4 @@ marshmallow,src/marshmallow/error_store.py,3,True,0,26,26,,,,0,0,26,True
 marshmallow,src/marshmallow/exceptions.py,1,True,0,17,17,,,,0,0,17,True
 marshmallow,src/marshmallow/exceptions.py,2,True,0,21,21,,,,0,0,21,True
 marshmallow,src/marshmallow/exceptions.py,3,True,0,14,14,,,,0,0,14,True
+marshmallow,src/marshmallow/decorators.py,1,True,0,22,22,,,,0,0,22,True
