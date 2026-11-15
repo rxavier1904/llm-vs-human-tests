@@ -1,0 +1,15 @@
+{
+  "repo": "humanize",
+  "module": "src/humanize/filesize.py",
+  "generation": 1,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 19,
+  "tests_passing_iter0": 18,
+  "tests_passing_iter1": 19,
+  "iterations_used": 1,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 19,
+  "valid": true
+}
