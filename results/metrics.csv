@@ -16,3 +16,9 @@ marshmallow,src/marshmallow/exceptions.py,human,,0.8333,0.0,10,1,9,0,0,0.1,5,6,1
 python-dateutil,dateutil/easter.py,llm,1,1.0,1.0,744,650,94,0,0,0.8737,8,14,1.75,0.0129,0.375
 python-dateutil,dateutil/easter.py,llm,2,1.0,1.0,744,676,68,0,0,0.9086,7,11,1.5714,0.0137,0.4286
 python-dateutil,dateutil/easter.py,llm,3,1.0,1.0,744,655,89,0,0,0.8804,8,10,1.25,0.0141,0.375
+python-dateutil,dateutil/parser/isoparser.py,llm,1,0.9944,0.9884,1061,919,142,0,0,0.8662,20,23,1.15,0.0101,0.05
+python-dateutil,dateutil/parser/isoparser.py,llm,2,1.0,1.0,1061,935,126,0,0,0.8812,25,34,1.36,0.0103,0.0
+python-dateutil,dateutil/parser/isoparser.py,llm,3,1.0,1.0,1061,938,123,0,0,0.8841,21,25,1.1905,0.0098,0.0
+python-dateutil,dateutil/utils.py,llm,1,1.0,1.0,33,33,0,0,0,1.0,8,21,2.625,0.0,0.0
+python-dateutil,dateutil/utils.py,llm,2,1.0,1.0,33,33,0,0,0,1.0,10,18,1.8,0.0,0.0
+python-dateutil,dateutil/utils.py,llm,3,1.0,1.0,33,33,0,0,0,1.0,11,34,3.0909,0.0,0.0
