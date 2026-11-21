@@ -34,3 +34,12 @@ boltons,boltons/mathutils.py,llm,3,0.9917,0.98,437,397,40,0,0,0.9085,37,86,2.324
 boltons,boltons/formatutils.py,llm,1,1.0,0.9583,204,187,17,0,0,0.9167,25,58,2.32,0.0254,0.0
 boltons,boltons/formatutils.py,llm,2,1.0,0.9792,204,181,23,0,0,0.8873,26,80,3.0769,0.0268,0.0
 boltons,boltons/formatutils.py,llm,3,1.0,0.9583,204,181,23,0,0,0.8873,22,63,2.8636,0.0088,0.0
+humanize,src/humanize/number.py,llm,1,1.0,1.0,305,294,11,0,0,0.9639,6,7,1.1667,0.2857,1.0
+humanize,src/humanize/number.py,llm,2,1.0,1.0,305,294,11,0,0,0.9639,13,14,1.0769,0.1926,0.0
+humanize,src/humanize/number.py,llm,3,1.0,1.0,305,294,11,0,0,0.9639,13,14,1.0769,0.2042,0.0
+humanize,src/humanize/i18n.py,llm,1,0.96,1.0,43,40,3,0,0,0.9302,13,29,2.2308,0.026,0.0
+humanize,src/humanize/i18n.py,llm,2,0.94,0.875,43,37,6,0,0,0.8605,17,24,1.4118,0.0238,0.0
+humanize,src/humanize/i18n.py,llm,3,0.92,1.0,43,39,4,0,0,0.907,17,26,1.5294,0.025,0.0
+humanize,src/humanize/filesize.py,llm,1,1.0,1.0,289,287,2,0,0,0.9931,19,52,2.7368,0.0153,0.0
+humanize,src/humanize/filesize.py,llm,2,1.0,1.0,289,287,2,0,0,0.9931,7,14,2.0,0.0704,0.0
+humanize,src/humanize/filesize.py,llm,3,1.0,1.0,289,287,2,0,0,0.9931,9,17,1.8889,0.0621,0.0
