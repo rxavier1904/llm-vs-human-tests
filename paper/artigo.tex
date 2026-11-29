@@ -1,0 +1,483 @@
+% Artigo final do projeto. Compilar com: make (ou latexmk -pdf artigo.tex)
+% Formato: A4, Times 12 pt e margens do modelo de artigos da SBC.
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{times}
+\usepackage[top=3.5cm,bottom=2.5cm,left=3cm,right=3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{microtype}
+\emergencystretch=1.5em
+\usepackage{titlesec}
+
+% Estilo de títulos e legendas próximo ao modelo SBC
+\titleformat{\section}{\normalfont\fontsize{13}{15}\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{14}\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalfont\fontsize{12}{14}\itshape}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=1pt,topsep=3pt}
+\bibliographystyle{apalike-ptbr}
+\setcitestyle{authoryear,round,aysep={,}}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!60},
+  frame=single,
+  framerule=0.4pt,
+  xleftmargin=1.27cm,
+  xrightmargin=1.27cm,
+  aboveskip=6pt,
+  belowskip=6pt,
+  columns=fullflexible,
+  keepspaces=true,
+  literate={ã}{{\~a}}1 {á}{{\'a}}1 {ç}{{\c{c}}}1 {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1
+}
+
+\newcommand{\modulo}[1]{\texttt{#1}}
+
+\title{\textbf{Testes gerados por IA são tão eficazes quanto os escritos por humanos? Uma avaliação com teste de mutação em projetos Python reais}}
+\author{Danilo Barrote, Marcos Antonio de Queiroz, Rafael Xavier,\\ Theo Barza, Vitor Lacerda\\[6pt]
+\small Fundamentos de Testes de Software 2026.2 -- Equipe 13}
+\date{30 de novembro de 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\noindent
+Testes unitários gerados por Modelos de Linguagem de Grande Porte (LLMs) costumam atingir cobertura alta, mas cobertura não garante que o comportamento do código seja verificado. Este trabalho compara, em um estudo empírico pareado, suítes geradas por um LLM recente (Gemini 3.6 Flash) com as suítes escritas pelos desenvolvedores de 14 módulos de quatro projetos Python consolidados (boltons, python-dateutil, humanize e marshmallow), analisados no último commit anterior a 2021, antes da disseminação de assistentes de IA. Para cada módulo, foram feitas três gerações independentes com um laço de correção automática de até três iterações, e as duas suítes foram avaliadas por cobertura de linha e de branch, teste de mutação com o cosmic-ray (3.869 mutantes por suíte) e densidade de asserções. As suítes do LLM obtiveram mutation score (mediana 0,898 contra 0,809; $p = 0{,}001$), cobertura de branch ($p = 0{,}007$) e cobertura de linha ($p = 0{,}011$) significativamente maiores, resultado que resiste à correção de Holm; a densidade de asserções não diferiu ($p = 0{,}90$). O ganho, porém, se concentra nos módulos cuja suíte humana era pequena ou incompleta: onde ela já cobria todo o módulo, o LLM empatou ou ficou ligeiramente abaixo. Todas as 42 gerações foram válidas, 96\% dos testes passaram sem correção e nenhuma geração precisou de mais de duas iterações. Não encontramos sinal forte de reprodução das suítes originais de memória. Concluímos que o LLM completa suítes fracas mais do que supera suítes fortes, e que comparação e constante são as categorias de mutantes mais difíceis para as duas autorias.
+\end{abstract}
+
+\section{Introdução}
+
+A geração automática de testes unitários com Modelos de Linguagem de Grande Porte (LLMs) passou a fazer parte do dia a dia do desenvolvimento de software. Assistentes integrados às IDEs produzem, em segundos, uma suíte de testes completa para uma função ou um módulo inteiro. Essa facilidade traz uma pergunta central para a área de testes: os testes gerados por IA detectam defeitos de fato, ou só aparentam qualidade?
+
+As métricas mais usadas para avaliar uma suíte, como a cobertura de código, não respondem a essa pergunta. A cobertura indica quais trechos foram executados, e não se o resultado desses trechos foi verificado; ela não é fortemente correlacionada com a eficácia de uma suíte \citep{inozemtseva2014}. O teste de mutação oferece uma medida mais rigorosa: pequenas alterações artificiais (mutantes) são introduzidas no código, e a suíte é avaliada pela proporção de mutantes que ela detecta \citep{papadakis2019}. Há evidência de que mutantes são um substituto válido para defeitos reais \citep{just2014}.
+
+A literatura ainda não chegou a um consenso. Os primeiros estudos, com modelos de 2023, relataram baixas taxas de testes que sequer executavam \citep{schafer2024,yuan2024} e resultados modestos de mutação em repositórios reais \citep{jain2025}. Estudos de 2026, com modelos mais recentes, encontraram testes de LLM comparáveis ou superiores aos humanos \citep{leith2026,vathana2026}. Além disso, comparações com suítes humanas de projetos públicos enfrentam dois problemas de desenho: as suítes humanas recentes podem já ter sido escritas com ajuda de IA, e o modelo pode ter visto o código e os testes originais durante o treinamento \citep{leith2026}.
+
+Este trabalho apresenta um estudo empírico pareado que compara suítes geradas por um LLM atual (Gemini 3.6 Flash) com as suítes escritas pelos desenvolvedores de 14 módulos de quatro projetos Python consolidados. Para garantir a autoria humana das suítes de referência, cada projeto é analisado no último commit anterior a 01/01/2021, e o LLM recebe o código exatamente como estava nesse snapshot. As duas suítes de cada módulo são avaliadas no mesmo ambiente e contra o mesmo conjunto de mutantes, de modo que a única variável é a autoria dos testes. As contribuições são:
+\begin{itemize}
+  \item uma comparação pareada de cobertura, mutation score e densidade de asserções, com teste estatístico e análise da variação entre gerações (QP1);
+  \item uma análise das categorias de mutantes que sobrevivem a cada suíte (QP2);
+  \item a medida da validade dos testes gerados e do custo do laço de correção automática (QP3), comparada aos estudos anteriores;
+  \item um controle explícito de contaminação, por similaridade com a suíte original;
+  \item um repositório público com scripts, prompts, registros das chamadas ao modelo e todos os dados coletados.
+\end{itemize}
+
+O restante do artigo está organizado assim: a Seção~\ref{sec:motivacao} ilustra o problema; a Seção~\ref{sec:metodologia} descreve a metodologia; a Seção~\ref{sec:resultados} apresenta os resultados, discutidos na Seção~\ref{sec:discussao}; a Seção~\ref{sec:relacionados} resume os trabalhos relacionados; e a Seção~\ref{sec:conclusao} conclui e aponta trabalhos futuros.
+
+\section{Motivação}
+\label{sec:motivacao}
+
+Testes gerados automaticamente tendem a atingir cobertura alta rapidamente, mas podem conter asserções fracas, que executam o código sem verificar o resultado com precisão. Considere a função abaixo e um teste plausível de ser gerado:
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}
+def calcular_desconto(valor, cliente_vip):
+    if valor > 100 and cliente_vip:
+        return valor * 0.9
+    return valor
+
+def test_calcular_desconto():
+    assert calcular_desconto(200, True) > 0
+    assert calcular_desconto(50, False) > 0
+\end{lstlisting}
+\end{minipage}
+
+Esse teste cobre 100\% das linhas e dos branches da função, mas não detecta defeitos reais. Um mutante que troque \texttt{valor > 100} por \texttt{valor >= 100}, ou \texttt{0.9} por \texttt{1.9}, sobrevive, porque as asserções só verificam que o resultado é positivo. O teste de mutação expõe a fraqueza: o mutation score dessa suíte é baixo, apesar da cobertura máxima.
+
+\textbf{Limitações.} O exemplo mostra o limite da cobertura como critério de qualidade: ela mede execução, e não verificação. Mostra também por que comparar suítes só por cobertura é injusto com quem escreve poucos testes, mas precisos, e generoso com quem escreve muitos testes rasos. Por fim, o problema não é exclusivo da IA. Suítes humanas de projetos maduros também deixam partes do código sem verificação. No nosso estudo, a suíte original de \modulo{boltons/queueutils.py} tem duas funções de teste, que verificam a ordem de saída de uma fila de prioridade com asserções exatas, mas não exercitam a consulta ao topo da fila (\texttt{peek}), os valores padrão de \texttt{pop} e \texttt{peek} nem os argumentos inválidos do construtor: ela cobre 84\% das linhas, só 57\% dos branches e mata 56\% dos mutantes.
+
+\textbf{Consequências.} Quando a equipe confia em métricas de cobertura altas, defeitos de valor-limite e de cálculo passam despercebidos e só aparecem em produção. Com a adoção crescente de testes gerados por IA, é importante saber se eles agravam esse problema, por produzirem asserções fracas em grande quantidade, ou se o reduzem, por testarem o que os desenvolvedores deixaram de fora. Responder a isso exige comparar as duas autorias com um critério mais forte que a cobertura, em código real e com uma suíte humana de referência livre de assistência de IA.
+
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Objetivo}
+
+Seguindo o modelo GQM, o objetivo do estudo é \emph{analisar} suítes de testes unitários geradas por LLM \emph{com o propósito de} avaliar sua eficácia \emph{em relação a} cobertura, detecção de mutantes e validade, \emph{do ponto de vista} de desenvolvedores e pesquisadores de teste de software, \emph{no contexto de} módulos de projetos Python open-source consolidados, comparando-as com as suítes escritas pelos desenvolvedores dos mesmos módulos.
+
+\subsection{Questões de pesquisa}
+
+\begin{itemize}
+  \item \textbf{QP1 (eficácia):} Qual a eficácia das suítes geradas por LLM, em termos de cobertura de linha e de branch, mutation score e densidade de asserções, em comparação com as suítes escritas por desenvolvedores para os mesmos módulos?
+  \item \textbf{QP2 (tipos de defeito):} Quais categorias de mutantes (por operador de mutação) sobrevivem a cada suíte, e há diferenças sistemáticas entre testes gerados por LLM e testes humanos?
+  \item \textbf{QP3 (validade):} Qual a proporção de testes gerados por LLM que são válidos, isto é, que executam e passam no código original, e quantas iterações de correção automática são necessárias para isso?
+\end{itemize}
+
+Além das três questões, um \textbf{controle de contaminação} estima se o modelo reproduziu a suíte original de memória.
+
+\subsection{Métricas de avaliação}
+
+A Tabela~\ref{tab:metricas} relaciona cada questão às métricas que a respondem. A densidade de asserções foi incluída porque a quantidade de asserções é fortemente correlacionada com a eficácia de uma suíte \citep{zhang2015}. Todas as métricas de cobertura e de mutação são restritas ao arquivo do módulo.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas por questão de pesquisa.}
+\label{tab:metricas}
+\small
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+QP & Métrica & Ferramenta & Como é calculada \\
+\midrule
+QP1 & Cobertura de linha & coverage.py & Linhas executadas / linhas executáveis do módulo \\
+QP1 & Cobertura de branch & coverage.py (\texttt{--branch}) & Ramos exercitados / ramos do módulo \\
+QP1 & Mutation score & cosmic-ray & Mortos / (gerados $-$ incompetentes); timeout conta como morto \\
+QP1 & Densidade de asserções & script (AST) & Asserções / funções de teste \\
+QP2 & Sobrevivência por categoria & cosmic-ray + script & Sobreviventes da categoria / mutantes da categoria, por suíte \\
+QP3 & Gerações válidas & pytest + script & Gerações coletadas pelo pytest / gerações totais \\
+QP3 & Testes válidos por iteração & pytest + script & Testes que passam após 0, 1, 2 e 3 iterações de correção \\
+QP3 & Testes descartados & pytest + script & Testes que ainda falham após a 3ª iteração, ou instáveis \\
+Controle & Similaridade & script (difflib) & Similaridade textual com a suíte original e proporção de nomes de teste coincidentes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Seleção da amostra}
+
+\textbf{Corte temporal.} Cada repositório é analisado no último commit do branch principal anterior a 01/01/2021. A data é conservadora: o GitHub Copilot foi disponibilizado em versão de testes em junho de 2021, e o ChatGPT foi lançado em novembro de 2022. Assim, as suítes humanas não tiveram assistência de IA.
+
+\textbf{Repositórios.} Os critérios foram: projeto amplamente usado (ao menos 1.000 estrelas no GitHub) e com ao menos 3 anos de histórico na data de corte; código predominantemente em Python puro; suíte executável com pytest, sem dependência de rede ou banco de dados; suíte original dos módulos escolhidos passando no ambiente do estudo; e domínios distintos entre os projetos. A Tabela~\ref{tab:repos} lista os quatro repositórios. O \modulo{sortedcontainers}, previsto no plano, foi substituído pelo \modulo{boltons} porque não tinha módulos elegíveis: seus módulos principais têm de 733 a 2.646 linhas, e os arquivos de teste não correspondem aos módulos pelo nome.
+
+\begin{table}[htbp]
+\centering
+\caption{Repositórios analisados e snapshot usado.}
+\label{tab:repos}
+\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Repositório & Domínio & Commit do snapshot & Data \\
+\midrule
+boltons & estruturas de dados e utilitários & \texttt{29320d6} & 11/08/2020 \\
+python-dateutil & manipulação de datas & \texttt{24caabf} & 28/09/2020 \\
+humanize & formatação de texto & \texttt{a0f03c1} & 12/12/2020 \\
+marshmallow & serialização e validação & \texttt{e0bc19e} & 25/12/2020 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Módulos e suíte humana.} Em cada repositório foram escolhidos de 3 a 4 módulos, num total de 14. Um módulo é elegível se tem entre 50 e 500 linhas, contém lógica não trivial e possui um arquivo de teste correspondente identificável pelo nome (por exemplo, \modulo{easter.py} e \modulo{test\_easter.py}), heurística também usada pelo TestGenEval \citep{jain2025}. Esse arquivo é a suíte humana do módulo, e a correspondência foi conferida manualmente. A Tabela~\ref{tab:modulos} descreve os módulos.
+
+\begin{table}[htbp]
+\centering
+\caption{Módulos analisados. Funções de teste humanas contadas pela AST (casos parametrizados contam uma vez). Mutantes: total gerado pelo cosmic-ray, o mesmo para as duas suítes.}
+\label{tab:modulos}
+\small
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+Repositório & Módulo & Linhas & Funções de teste humanas & Mutantes \\
+\midrule
+\multirow{4}{*}{boltons} & \modulo{formatutils.py} & 333 & 5 & 204 \\
+ & \modulo{listutils.py} & 328 & 2 & 423 \\
+ & \modulo{mathutils.py} & 229 & 11 & 437 \\
+ & \modulo{queueutils.py} & 194 & 2 & 70 \\
+\midrule
+\multirow{3}{*}{python-dateutil} & \modulo{easter.py} & 89 & 4 & 744 \\
+ & \modulo{parser/isoparser.py} & 411 & 29 & 1.061 \\
+ & \modulo{utils.py} & 71 & 7 & 33 \\
+\midrule
+\multirow{3}{*}{humanize} & \modulo{filesize.py} & 70 & 1 & 289 \\
+ & \modulo{i18n.py} & 150 & 7 & 43 \\
+ & \modulo{number.py} & 365 & 7 & 305 \\
+\midrule
+\multirow{4}{*}{marshmallow} & \modulo{decorators.py} & 199 & 29 & 12 \\
+ & \modulo{error\_store.py} & 60 & 29 & 59 \\
+ & \modulo{exceptions.py} & 68 & 5 & 10 \\
+ & \modulo{utils.py} & 325 & 18 & 179 \\
+\midrule
+\multicolumn{2}{@{}l}{Total} & 2.892 & 156 & 3.869 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Abordagem de coleta de dados}
+
+\textbf{Desenho.} O estudo é pareado (Figura~\ref{fig:fluxo}). Para cada módulo, a mesma versão do código é testada pela suíte humana e pelas suítes do LLM, no mesmo ambiente e com o mesmo conjunto de mutantes.
+
+\begin{figure}[htbp]
+\centering
+\small
+\fbox{\begin{minipage}{0.86\textwidth}
+\textbf{Para cada repositório:}
+\begin{enumerate}[label=\arabic*.]
+  \item clonar e fazer checkout do último commit anterior a 01/01/2021;
+  \item criar o ambiente (Python 3.10) e confirmar que as suítes originais dos módulos passam.
+\end{enumerate}
+\textbf{Para cada módulo:}
+\begin{enumerate}[label=\arabic*.,start=3]
+  \item suíte humana: medir cobertura (coverage.py) e mutação (cosmic-ray);
+  \item gerar 3 suítes com o LLM, cada uma com laço de correção de até 3 iterações;
+  \item suítes geradas: medir cobertura, mutação e densidade de asserções;
+  \item calcular a similaridade entre cada suíte gerada e a suíte original.
+\end{enumerate}
+\end{minipage}}
+\caption{Fluxo de coleta de dados, executado uma vez por módulo.}
+\label{fig:fluxo}
+\end{figure}
+
+\textbf{Geração dos testes.} Usamos o modelo \texttt{gemini-3.6-flash} (versão \texttt{3.6-flash-07-2026}) pela API do Google AI Studio, com temperatura 1,0 e \textit{top-p} 0,95, parâmetros registrados em \texttt{config/llm.yaml} e fixos durante todo o estudo. O prompt é padronizado e contém apenas o código do módulo e seu caminho de importação; os testes originais e o nome do repositório não são enviados, para reduzir a chance de reprodução de memória:
+
+\begin{lstlisting}[language={},basicstyle=\ttfamily\scriptsize,xleftmargin=0pt,xrightmargin=0pt]
+Você é um desenvolvedor Python experiente. Escreva uma suíte de testes
+unitários em pytest para o módulo abaixo, importado como `{caminho}`.
+Os testes devem verificar o comportamento das funções e classes públicas,
+incluindo casos de borda. Responda apenas com o código do arquivo de
+teste, sem explicações.
+{codigo_do_modulo}
+\end{lstlisting}
+
+Para cada módulo foram feitas 3 gerações independentes, cada uma em uma conversa nova. Cada geração passa pelo laço abaixo:
+\begin{enumerate}
+  \item o arquivo gerado é executado com pytest contra o código original;
+  \item se houver erro de coleta ou testes falhando, a saída do pytest é devolvida ao modelo, na mesma conversa, com o pedido de correção (\texttt{prompts/fix\_tests.txt}); o modelo responde com o arquivo completo;
+  \item o processo se repete por no máximo 3 iterações;
+  \item ao final, funções de teste que ainda falham são removidas individualmente; se o arquivo não puder ser coletado, a geração é inválida;
+  \item a suíte resultante é executada 3 vezes, e testes instáveis (\textit{flaky}) são removidos.
+\end{enumerate}
+Nenhum teste foi corrigido manualmente, para preservar a autoria da IA. Prompts, respostas, saídas do pytest e iterações foram registrados em \texttt{logs/llm\_log.jsonl}. As 42 gerações foram feitas entre 10 e 15/11/2026, respeitando a cota diária da camada gratuita.
+
+\textbf{Ambiente, cobertura e mutação.} Todos os repositórios rodaram em Python 3.10, com ambiente virtual isolado por repositório, pytest 8.4.2, coverage.py 7.16.2 e cosmic-ray 8.9.0. A cobertura foi medida com branch ativado e restrita ao arquivo do módulo. O cosmic-ray foi escolhido por registrar o operador de cada mutante, informação necessária para a QP2, e por ser a ferramenta usada no TestGenEval \citep{jain2025}. A configuração (operadores e \textit{timeout} de 30 s por mutante) é idêntica para todas as suítes. Cada mutante foi classificado como morto, sobrevivente, timeout (contado como morto) ou incompetente (excluído do cálculo). Os operadores foram agrupados em oito categorias: aritmético (operadores binários e unários, inclusive bit a bit), comparação, constante (troca de literais numéricos), lógico (\texttt{and}/\texttt{or} e inserção de \texttt{not}), booleano (\texttt{True}/\texttt{False}), controle de fluxo (\texttt{break}/\texttt{continue} e laço com zero iterações), exceção e decorador. Mutantes equivalentes não foram classificados individualmente: como o conjunto de mutantes é o mesmo para as duas suítes, eles reduzem o score de ambas e não favorecem nenhuma delas na comparação pareada. Os dados do boltons foram coletados em Windows, com as mesmas versões; para confirmar a equivalência, módulos já medidos em Linux foram medidos de novo e reproduziram exatamente os mesmos valores, mutante a mutante, e as 12 gerações do boltons coincidiram com uma segunda coleta independente.
+
+\textbf{Controle de contaminação.} Como os projetos são públicos e famosos, o modelo provavelmente viu o código e os testes originais durante o treinamento. Para estimar o efeito, cada suíte gerada foi comparada à original pela similaridade textual (razão do \texttt{difflib}) e pela proporção de nomes de funções de teste coincidentes.
+
+\textbf{Análise.} Na QP1, as métricas da suíte humana de cada módulo foram comparadas com a média das três gerações do LLM, pelo teste de postos sinalizados de Wilcoxon (pareado, bilateral, $\alpha = 0{,}05$), que descarta pares empatados. Reportamos também a mediana das diferenças, o tamanho de efeito pela correlação rank-biserial pareada ($r$) e os valores-$p$ ajustados pela correção de Holm para as quatro métricas. A variação entre gerações é descrita pela amplitude (máximo $-$ mínimo) por módulo. Na QP2, calculamos a taxa de sobrevivência por categoria e por suíte. Na QP3, reportamos a validade e os testes que passam após cada iteração. Toda a análise está em \texttt{analysis/analise.py}.
+
+\section{Resultados}
+\label{sec:resultados}
+
+Foram medidas 14 suítes humanas e 42 suítes do LLM. Cada suíte foi avaliada contra os mesmos 3.869 mutantes do seu módulo (11.607 execuções de mutação para o LLM). As suítes humanas somam 156 funções de teste; as do LLM, 765 funções de teste por geração em média\footnote{Soma das 42 gerações dividida por 3. Contando cada caso parametrizado separadamente, as 42 gerações somam 1.558 testes.}.
+
+\subsection{QP1: eficácia}
+
+A Tabela~\ref{tab:qp1} resume a comparação, e a Figura~\ref{fig:boxplots} mostra a distribuição pareada. As suítes do Gemini têm \textbf{cobertura de linha, cobertura de branch e mutation score significativamente maiores} que as suítes humanas, com tamanhos de efeito grandes ($r \geq 0{,}90$). Em mutation score, o LLM ganha em 12 dos 14 módulos. A conclusão resiste à correção de Holm: os valores-$p$ ajustados são 0,005 (mutation score), 0,021 (branch) e 0,022 (linha). Também resiste à retirada dos módulos menores: sem \modulo{marshmallow/exceptions} (10 mutantes), o mutation score fica com $p = 0{,}002$; sem ele e sem \modulo{humanize/i18n} (o maior ganho proporcional), com $p = 0{,}005$. Na cobertura de linha, 5 módulos empatam em 100\%, e o teste usa os 9 restantes. A densidade de asserções \textbf{não difere} ($p = 0{,}90$).
+
+\begin{table}[htbp]
+\centering
+\caption{QP1: suíte humana vs. média das 3 gerações do LLM ($n = 14$ módulos). Wilcoxon pareado bilateral; $r$ = correlação rank-biserial.}
+\label{tab:qp1}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r c r r r@{}}
+\toprule
+Métrica & \multicolumn{1}{c}{Humana} & \multicolumn{1}{c}{LLM} & \multicolumn{1}{c}{Dif.} & LLM/Hum./Emp. & $W$ & $p$ & $r$ \\
+ & \multicolumn{1}{c}{(mediana)} & \multicolumn{1}{c}{(mediana)} & \multicolumn{1}{c}{(mediana)} & & & & \\
+\midrule
+Cobertura de linha & 0,889 & 1,000 & +0,081 & 8 / 1 / 5 & 1 & 0,011 & 0,96 \\
+Cobertura de branch & 0,845 & 0,998 & +0,138 & 9 / 1 / 4 & 1 & 0,007 & 0,96 \\
+Mutation score & 0,809 & 0,898 & +0,132 & 12 / 2 / 0 & 5 & 0,001 & 0,90 \\
+Densidade de asserções & 1,900 & 2,233 & +0,290 & 9 / 5 / 0 & 50 & 0,903 & 0,05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/qp1_boxplots.png}
+\caption{QP1: distribuição das métricas por suíte. Cada linha cinza liga a suíte humana de um módulo à média das gerações do LLM.}
+\label{fig:boxplots}
+\end{figure}
+
+\textbf{O efeito depende da força da suíte humana.} A Tabela~\ref{tab:qp1modulos} mostra o mutation score por módulo. Nos 6 módulos em que a suíte humana já cobre 100\% das linhas, a mediana da diferença é de apenas +0,021 em mutation score e 0,000 em branch. Nos 8 módulos restantes, é de +0,250 e +0,275. Onde a suíte humana já é completa (python-dateutil, \modulo{humanize/filesize} e \modulo{humanize/number}), o LLM empata ou fica perto, e fica ligeiramente abaixo em \modulo{easter} e \modulo{isoparser}. Onde a suíte humana é pequena ou deixa partes de fora (boltons, marshmallow e \modulo{humanize/i18n}), o LLM ganha com folga.
+
+\begin{table}[htbp]
+\centering
+\caption{Mutation score (MS) e cobertura de linha da suíte humana por módulo, em ordem decrescente de diferença. MS do LLM: média das 3 gerações.}
+\label{tab:qp1modulos}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Módulo & Linhas (humana) & MS humana & MS LLM & Diferença \\
+\midrule
+marshmallow/exceptions & 0,833 & 0,100 & 0,800 & +0,700 \\
+humanize/i18n & 0,920 & 0,279 & 0,899 & +0,620 \\
+boltons/formatutils & 0,839 & 0,539 & 0,897 & +0,358 \\
+boltons/queueutils & 0,837 & 0,557 & 0,905 & +0,348 \\
+marshmallow/decorators & 1,000 & 0,833 & 1,000 & +0,167 \\
+marshmallow/error\_store & 0,838 & 0,797 & 0,949 & +0,153 \\
+marshmallow/utils & 0,858 & 0,687 & 0,830 & +0,143 \\
+boltons/listutils & 0,664 & 0,442 & 0,563 & +0,120 \\
+python-dateutil/utils & 1,000 & 0,909 & 1,000 & +0,091 \\
+boltons/mathutils & 0,850 & 0,822 & 0,887 & +0,066 \\
+humanize/number & 1,000 & 0,928 & 0,964 & +0,036 \\
+humanize/filesize & 1,000 & 0,986 & 0,993 & +0,007 \\
+python-dateutil/isoparser & 1,000 & 0,892 & 0,877 & $-$0,014 \\
+python-dateutil/easter & 1,000 & 0,915 & 0,888 & $-$0,028 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Densidade de asserções.} O resultado é misto: o LLM é mais denso em 9 módulos e menos em 5. Os extremos são suítes humanas com poucas funções longas, como \modulo{listutils} (2 funções e 20 asserções, densidade 10), \modulo{queueutils} (7,5) e \modulo{marshmallow/decorators} (5,9). O LLM, ao contrário, escreve muitas funções curtas, com média de 1 a 4 asserções por função.
+
+\textbf{Variação entre gerações.} As três gerações são estáveis (Figura~\ref{fig:geracoes}). A amplitude mediana entre gerações é 0,000 em cobertura de linha e de branch e 0,010 em mutation score; o maior caso é \modulo{boltons/listutils}, com mutation score entre 0,525 e 0,624. \textbf{Em nenhum módulo a conclusão sobre mutation score muda com a geração}: em 12 módulos as três gerações ficam acima da suíte humana, e em 2 (\modulo{easter} e \modulo{isoparser}) as três ficam abaixo. A densidade de asserções é a métrica que mais varia (amplitude mediana de 0,79), o que indica que ela depende do estilo de cada geração. Usar a média das três gerações como representante do LLM é, portanto, razoável.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/qp1_geracoes.png}
+\caption{Valores de cada geração do LLM por módulo, comparados à suíte humana.}
+\label{fig:geracoes}
+\end{figure}
+
+\subsection{QP2: tipos de mutantes sobreviventes}
+
+A Tabela~\ref{tab:qp2} e a Figura~\ref{fig:qp2} mostram a taxa de sobrevivência por categoria de operador, nos 14 módulos. No agregado, \textbf{o LLM deixa sobreviver menos mutantes em todas as categorias}. Nas três categorias com mais mutantes (aritmético, comparação e constante), a redução é de 4,5 a 6,8 pontos percentuais. As maiores reduções aparecem em categorias com poucos mutantes (19 a 43), que devem ser lidas com cautela. \textbf{Comparação e constante são as categorias mais difíceis para as duas suítes}: são as de maior sobrevivência entre as categorias com volume relevante, com 23\% no LLM e 28\% a 30\% na suíte humana.
+
+\begin{table}[htbp]
+\centering
+\caption{QP2: taxa de sobrevivência por categoria de operador. Para o LLM, média das 3 gerações. Mutantes: número por suíte.}
+\label{tab:qp2}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Categoria & Mutantes & Sobrevivência humana & Sobrevivência LLM & Diferença \\
+\midrule
+aritmético & 2.126 & 0,128 & 0,083 & $-$0,045 \\
+comparação & 804 & 0,299 & 0,231 & $-$0,068 \\
+constante & 592 & 0,277 & 0,231 & $-$0,046 \\
+lógico & 238 & 0,164 & 0,062 & $-$0,102 \\
+exceção & 43 & 0,209 & 0,047 & $-$0,163 \\
+booleano & 25 & 0,520 & 0,280 & $-$0,240 \\
+controle de fluxo & 22 & 0,682 & 0,227 & $-$0,455 \\
+decorador & 19 & 0,211 & 0,105 & $-$0,105 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/qp2_categorias.png}
+\caption{QP2: taxa de sobrevivência por categoria de operador e por suíte.}
+\label{fig:qp2}
+\end{figure}
+
+Separando por repositório, o padrão da QP1 se repete. No boltons e no marshmallow, o LLM reduz a sobrevivência em todas as categorias com sobreviventes; em comparação, por exemplo, de 0,376 para 0,280 no boltons e de 0,640 para 0,313 no marshmallow. No humanize, reduz em constante, comparação, lógico e aritmético, mas fica pior em exceção (0,111 contra 0,056, em 18 mutantes). No python-dateutil, as duas suítes ficam praticamente iguais, e o LLM tem sobrevivência ligeiramente \emph{maior} em constante (+3,4 pontos), lógico (+3,3), aritmético (+1,5) e comparação (+1,1).
+
+Cruzando o status de cada mutante nas quatro suítes de seu módulo, 2.936 mutantes (75,9\%) são mortos pela suíte humana e pelas três gerações; 299 (7,7\%) são mortos pelas três gerações do LLM e sobrevivem à suíte humana; apenas 44 (1,1\%) fazem o inverso; e 368 (9,5\%) sobrevivem a todas as quatro suítes. O restante (6\%) é morto por uma ou duas gerações. Dos 368 sobreviventes comuns, 155 são de comparação e 94 de constante, embora essas categorias sejam só 36\% dos mutantes.
+
+\subsection{QP3: validade dos testes gerados}
+
+\textbf{Todas as 42 gerações foram coletadas e são válidas}, e nenhum teste precisou ser removido por falha persistente ou por instabilidade. A Tabela~\ref{tab:qp3} mostra a evolução ao longo do laço de correção. Na primeira tentativa, 96,3\% dos testes já passam, mas 52,4\% das gerações têm ao menos uma falha e precisam do laço. Uma iteração resolve 90,5\% das gerações, e duas resolvem todas; a média é de 0,62 iteração por geração, e o limite de 3 iterações nunca foi atingido. Em 5 gerações o modelo acrescentou testes durante a correção, já que o prompt de correção pede o arquivo completo; por isso, os 1.558 testes finais superam os 1.552 iniciais e a taxa passa de 100\%.
+
+\begin{table}[htbp]
+\centering
+\caption{QP3: testes que passam e gerações sem falhas após cada iteração de correção (42 gerações).}
+\label{tab:qp3}
+\small
+\begin{tabular}{@{}c r r@{}}
+\toprule
+Iteração & Testes que passam (\% do inicial) & Gerações sem falhas \\
+\midrule
+0 (sem correção) & 96,3\% & 47,6\% \\
+1 & 100,0\% & 90,5\% \\
+2 & 100,3\% & 100\% \\
+3 & 100,3\% & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Controle de contaminação}
+
+A similaridade textual com a suíte original fica abaixo de 0,07 em 13 dos 14 módulos. A exceção é \modulo{humanize/number}, com média de 0,23 e máximo de 0,29. A coincidência de nomes de teste é zero ou quase zero (no máximo 0,05) em 11 módulos. Os três valores altos têm explicação: em \modulo{python-dateutil/easter} (média de 0,39), os nomes derivam das constantes do próprio módulo (como \texttt{test\_easter\_western}); em \modulo{marshmallow/utils} (0,20) e em \modulo{humanize/number}, os nomes seguem o padrão \texttt{test\_<função>}. No \modulo{humanize/number}, a primeira geração escreveu uma função \texttt{test\_<nome>} para cada função pública (\texttt{test\_ordinal}, \texttt{test\_intcomma}, \texttt{test\_intword} etc.), exatamente os nomes da suíte humana, enquanto a segunda e a terceira não tiveram nenhum nome em comum.
+
+\section{Discussão}
+\label{sec:discussao}
+
+\subsection{O LLM completa suítes fracas mais do que supera suítes fortes}
+
+O principal resultado é que as suítes do Gemini superam as humanas em cobertura e mutation score, mas o ganho não é uniforme: ele vem quase todo dos módulos em que a suíte humana era pequena ou deixava partes de fora. Em \modulo{marshmallow/exceptions}, a suíte humana tem 5 testes, nenhum branch coberto e mata 1 de 10 mutantes; o LLM mata 8. Em \modulo{boltons/queueutils}, o exemplo da Seção~\ref{sec:motivacao}, as duas funções humanas não exercitam a consulta ao topo da fila nem os caminhos de erro, e o LLM passa de 0,557 para 0,905 em mutation score. Nesses casos, o modelo ganha porque escreve testes para o que os desenvolvedores não testaram, e não porque seus testes sejam individualmente mais fortes.
+
+Onde a suíte humana já era completa, como no python-dateutil, o quadro muda. A suíte de \modulo{easter.py} verifica a data da Páscoa em 163 casos parametrizados com datas conhecidas, e a de \modulo{isoparser.py} tem 563 casos parametrizados. Nesses módulos, o LLM atinge a mesma cobertura, mas mata um pouco menos de mutantes, e há 44 mutantes no estudo que só a suíte humana mata, 22 deles nesses dois módulos. Um exemplo está na linha \texttt{d = 1 + (p + 27 + (p + 6)//40) \% 31} de \modulo{easter.py}: trocar uma das constantes só altera o resultado para anos específicos, que a tabela humana de datas conhecidas inclui e os 35 a 39 testes escritos pelo LLM não incluem. Ou seja, para código algorítmico, uma tabela extensa de casos verificados por especialistas do domínio ainda supera a escolha de casos do modelo.
+
+Para quem usa testes gerados na prática, a implicação é que o LLM é mais útil como forma de completar suítes existentes, cobrindo os caminhos esquecidos, do que como substituto de uma suíte cuidadosa. Esse uso ainda exige revisão, porque os testes registram o comportamento atual do código (ver a Seção~\ref{sec:ameacas}).
+
+\subsection{Cobertura, mutação e asserções}
+
+A cobertura e o mutation score apontaram na mesma direção, mas não com a mesma intensidade. Em \modulo{marshmallow/decorators}, as duas suítes cobrem 100\% das linhas e dos branches, e ainda assim o mutation score vai de 0,833 para 1,000; em \modulo{python-dateutil/easter}, o LLM cobre mais branches (100\% contra 87,5\%) e mata menos mutantes. Isso confirma, nos nossos dados, que cobertura não basta para comparar suítes \citep{inozemtseva2014}. Também não encontramos o cenário do exemplo da Seção~\ref{sec:motivacao}, de testes do LLM com cobertura alta e asserções vazias: a cobertura alta do modelo veio acompanhada de mutation score alto.
+
+A densidade de asserções não diferiu, e se mostrou uma métrica pouco adequada para comparar estilos diferentes. A correlação entre asserções e eficácia observada por \citet{zhang2015} é sobre a quantidade de asserções de uma suíte; dividida pelo número de funções, a métrica pune o estilo do LLM (muitas funções curtas) e premia suítes humanas com poucas funções longas, como \modulo{listutils}, que tem densidade 10 e mata só 44\% dos mutantes.
+
+\subsection{O que sobrevive às duas suítes}
+
+Comparação e constante concentram os sobreviventes das duas autorias. Esses operadores criam mutantes de valor-limite (\texttt{<} por \texttt{<=}) e de literais, que só um teste com o valor exato da fronteira detecta. Uma inspeção de exemplos mostra, porém, que parte desses sobreviventes é equivalente ao programa original. Em \modulo{easter.py}, os mutantes que trocam \texttt{y > 1600} por \texttt{y > 1599} e por \texttt{y > 1601} sobrevivem às quatro suítes, mas são equivalentes: para os anos 1600 e 1601, a correção aplicada dentro do \texttt{if} (\texttt{y//100 - 16 - (y//100 - 16)//4}) vale zero, e o resultado não muda. Em \modulo{queueutils.py}, trocar \texttt{task is \_REMOVED} por \texttt{task == \_REMOVED} também não altera o comportamento, porque o sentinela só é igual a si mesmo. Esses casos reforçam que o mutation score absoluto subestima a eficácia das duas suítes; a comparação pareada, no entanto, não é afetada, pois os mutantes são os mesmos.
+
+\subsection{Validade: um resultado muito diferente dos primeiros estudos}
+
+A taxa de 96\% de testes que passam sem correção é muito maior que a dos primeiros estudos: \citet{schafer2024} observaram que menos da metade dos testes do TestPilot passava, e \citet{yuan2024}, que só cerca de um quarto dos testes do ChatGPT compilava e passava antes de qualquer refinamento. Três fatores podem explicar a diferença: o modelo é bem mais recente; a unidade é um módulo pequeno (60 a 411 linhas), enviado inteiro no prompt; e Python dispensa a etapa de compilação, que derrubava parte dos testes em Java. Ainda assim, metade das gerações precisou do laço de correção, o que confirma o papel do diálogo com a saída do pytest observado no CoverUp \citep{pizzorno2024} e no MuTAP \citep{dakhel2024}. O laço é necessário, mas barato: duas iterações bastaram em todos os casos.
+
+\subsection{Contaminação}
+
+Não há sinal forte de que o Gemini tenha reproduzido as suítes originais: a similaridade textual é baixa em quase todos os módulos, e os nomes coincidem quando seguem o padrão \texttt{test\_<função>}. O caso a registrar é \modulo{humanize/number}, com similaridade moderada (0,2 a 0,3) e uma geração com todos os nomes coincidentes. Mesmo nesse módulo o efeito na QP1 é pequeno (+0,036 em mutation score), e as duas gerações sem nomes em comum têm o mesmo mutation score da primeira. A contaminação, portanto, não explica a vantagem do LLM, que aliás é maior justamente onde a suíte original tinha pouco a ser memorizado.
+
+\subsection{Ameaças à validade}
+\label{sec:ameacas}
+
+\textbf{Validade interna.} O modelo pode ter visto o código e os testes originais no treinamento; mitigamos enviando só o código do módulo e medimos o efeito pela similaridade (Seção~\ref{sec:resultados}). O não determinismo foi tratado com três gerações por módulo, que se mostraram estáveis. Mutantes equivalentes reduzem o score absoluto, mas afetam as duas suítes igualmente. A coleta do boltons rodou em Windows; a equivalência com o Linux foi verificada pela reprodução exata de medições anteriores e por uma coleta independente.
+
+\textbf{Validade de construção.} Ao manter só testes que passam no código original, os testes do LLM registram o comportamento atual, que pode conter defeitos \citep{konstantinou2024}. Isso é coerente com o cenário de regressão, o mesmo das suítes humanas, mas significa que o estudo não mede a capacidade de encontrar defeitos já presentes. A heurística de correspondência por nome pode não capturar testes humanos de um módulo que estejam em outros arquivos, subestimando a suíte humana; a correspondência foi conferida manualmente. A densidade de asserções depende do estilo de escrita, como discutido acima.
+
+\textbf{Validade externa.} A amostra é pequena (14 módulos de 4 repositórios), restrita a Python, a módulos de até 500 linhas e a um único modelo. O tamanho do efeito depende de quais módulos entraram: o ganho se concentra em suítes humanas pequenas, o que é uma característica da amostra, e não um resultado geral sobre suítes humanas.
+
+\textbf{Validade de conclusão.} Com 14 pares, o Wilcoxon tem poder limitado, e os módulos não são independentes, pois os de um mesmo projeto compartilham o estilo de teste. Por isso, apresentamos também os resultados por módulo, a correção de Holm e análises sem os módulos menores. Categorias com menos de 50 mutantes não sustentam conclusões isoladas.
+
+\section{Trabalhos Relacionados}
+\label{sec:relacionados}
+
+\textbf{Validade dos testes gerados e correção iterativa.} Os primeiros estudos mostraram que boa parte dos testes gerados por LLM não chega a executar. \citet{schafer2024} avaliaram o TestPilot em pacotes JavaScript e observaram que menos da metade dos testes passava; \citet{yuan2024} relataram que apenas cerca de um quarto dos testes do ChatGPT para Java compilava e passava antes de refinamento. Esses resultados motivaram abordagens iterativas. O CoverUp \citep{pizzorno2024} mantém um diálogo com o modelo, devolvendo erros e trechos não cobertos, e atribui a esse diálogo uma parte expressiva de seus resultados em Python. O MuTAP \citep{dakhel2024} inclui mutantes sobreviventes no prompt e conclui que testes de LLM precisam de pós-processamento. Nosso laço de correção segue essa linha, usando apenas a saída do pytest.
+
+\textbf{Avaliação em projetos reais.} O TestGenEval \citep{jain2025} avalia a geração de testes para arquivos de 11 repositórios Python consolidados, com cobertura e mutation score medidos com o cosmic-ray, e encontra resultados modestos mesmo para o melhor modelo da época. Adotamos dele a correspondência entre módulo e arquivo de teste e a ferramenta de mutação. No Brasil, \citet{cabral2025} compararam testes JUnit gerados por ChatGPT e DeepSeek para classes do Defects4J com teste de mutação, executando várias gerações por classe para lidar com o não determinismo, prática que também adotamos.
+
+\textbf{Comparações diretas com testes humanos.} \citet{vathana2026} compararam testes gerados pelo Gemini 2.5 Flash com testes humanos em bugs reais de projetos Python do BugsInPy; com contexto sobre o defeito, os testes do LLM detectaram a falha em 69\% dos casos, contra 17\% dos humanos, com cobertura semelhante. \citet{leith2026} comparou testes escritos por modelos Claude recentes com as suítes humanas do Django e do Pandas, por reversão histórica de correções e por mutação, e concluiu que não são inferiores; o trabalho também aponta que os estudos anteriores avaliaram modelos bem mais antigos e que o desenho de pedir ao modelo testes para código público sofre com a contaminação. \citet{haroon2026} e \citet{konstantinou2024} mostraram que oráculos gerados por LLM tendem a capturar o comportamento atual do código, e não o esperado: sob mudanças semânticas, a maioria dos testes que falham passaria no programa original.
+
+\textbf{Adequação de testes.} A base conceitual vem da literatura de adequação: a cobertura não é fortemente correlacionada com a eficácia \citep{inozemtseva2014}, mutantes são um substituto válido para defeitos reais \citep{just2014,papadakis2019} e a quantidade de asserções está fortemente correlacionada com a eficácia \citep{zhang2015}.
+
+\textbf{Posição deste trabalho.} Em relação a esses estudos, nosso trabalho combina um corte temporal que garante a autoria humana das suítes de referência, a geração sem nenhum contexto além do código do módulo, a análise dos sobreviventes por categoria de operador, a medida explícita de contaminação e a análise de como o ganho varia com a força da suíte humana.
+
+\section{Conclusão e Trabalhos Futuros}
+\label{sec:conclusao}
+
+Comparamos suítes de teste geradas pelo Gemini 3.6 Flash com as suítes escritas pelos desenvolvedores de 14 módulos de quatro projetos Python, analisados antes da disseminação de assistentes de IA. Respondendo às questões de pesquisa:
+\begin{itemize}
+  \item \textbf{QP1:} as suítes do LLM tiveram cobertura de linha, cobertura de branch e mutation score significativamente maiores que as humanas, com efeito grande e estável entre gerações; a densidade de asserções não diferiu. O ganho se concentra nos módulos com suíte humana pequena ou incompleta; onde a suíte humana era completa, o LLM empatou ou ficou ligeiramente abaixo.
+  \item \textbf{QP2:} o LLM deixou sobreviver menos mutantes em todas as categorias; comparação e constante são as mais difíceis para as duas autorias, e parte desses sobreviventes é equivalente.
+  \item \textbf{QP3:} todas as gerações foram válidas, 96\% dos testes passaram sem correção, e o laço de correção, necessário em metade das gerações, resolveu tudo em até duas iterações.
+\end{itemize}
+Não encontramos sinal forte de reprodução das suítes originais. Em resumo, com um modelo atual, testes gerados por IA não foram menos eficazes que os humanos; foram mais eficazes, sobretudo como complemento de suítes fracas.
+
+Como trabalhos futuros, propomos: (i) ampliar a amostra, com mais módulos, projetos e linguagens, e incluir módulos maiores, nos quais o código não cabe inteiro no prompt; (ii) comparar vários modelos, inclusive abertos, para separar o efeito do modelo do efeito do protocolo; (iii) avaliar o uso combinado, medindo quanto a suíte humana mais a do LLM supera cada uma isoladamente; (iv) classificar manualmente uma amostra dos 368 mutantes que sobrevivem a todas as suítes, para estimar a fração de equivalentes; (v) usar defeitos reais ou reversões históricas, como \citet{leith2026}, para medir a detecção de defeitos já presentes e reduzir a ameaça do oráculo; e (vi) incluir os mutantes sobreviventes no prompt, como no MuTAP \citep{dakhel2024}, para verificar se o modelo alcança as suítes humanas completas.
+
+\section*{Disponibilidade dos artefatos}
+
+Todos os artefatos estão no repositório \url{https://github.com/rxavier1904/llm-vs-human-tests}:
+\begin{itemize}
+  \item \texttt{config/}: repositórios, snapshots, módulos e parâmetros do modelo;
+  \item \texttt{prompts/}: prompts de geração e de correção;
+  \item \texttt{scripts/}: pipeline de coleta (checkout, geração, cobertura, mutação, densidade e similaridade);
+  \item \texttt{generated\_tests/}: as 42 suítes geradas;
+  \item \texttt{logs/llm\_log.jsonl}: prompts, respostas e saídas do pytest de cada chamada ao modelo;
+  \item \texttt{results/}: dados brutos, com uma linha por módulo, suíte e geração (\texttt{metrics.csv}), por mutante (\texttt{mutants.csv}) e por geração do LLM (\texttt{llm\_generations.csv});
+  \item \texttt{analysis/}: análise estatística; as tabelas e figuras deste artigo são reproduzidas por \texttt{python analysis/analise.py};
+  \item \texttt{paper/}: fonte \LaTeX{} deste artigo.
+\end{itemize}
+
+\bibliography{referencias}
+
+\end{document}
