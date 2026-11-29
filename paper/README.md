@@ -6,7 +6,7 @@ Artigo final do projeto, em LaTeX, no formato do modelo de artigos da SBC
 - `artigo.tex`: texto do artigo
 - `referencias.bib`: referências (todas conferidas na fonte original)
 - `apalike-ptbr.bst`: estilo `apalike` com conectivos em português
-- `figures/`: figuras geradas por `python analysis/analise.py` (copiadas de `analysis/figures/`)
+- `figures/`: figura gerada por `python analysis/analise.py` (copiada de `analysis/figures/`)
 - `artigo.pdf`: versão compilada
 
 Para compilar (TeX Live com `babel-portuguese`, `natbib`, `titlesec` e `listings`):
