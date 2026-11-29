@@ -133,6 +133,101 @@ def qp1_boxplot(pairs: pd.DataFrame):
 
 
 # ---------------------------------------------------------------------------
+# QP1: variação entre as 3 gerações
+# ---------------------------------------------------------------------------
+
+def generation_variation(metrics: pd.DataFrame) -> pd.DataFrame:
+    """Uma linha por módulo x métrica: valores de cada geração, amplitude e posição frente à humana.
+
+    `lado` resume se a conclusão depende da geração sorteada:
+    "todas acima" / "todas abaixo" / "todas iguais" da humana, ou "misto".
+    """
+    human = metrics[metrics["suite"] == "human"].set_index("label")
+    llm = metrics[metrics["suite"] == "llm"]
+    rows = []
+    for label, gens in llm.groupby("label"):
+        if label not in human.index:
+            continue
+        gens = gens.sort_values("generation")
+        for metric, name in QP1_METRICS.items():
+            values = gens[metric].dropna()
+            if values.empty:
+                continue
+            h = human.at[label, metric]
+            above, below = int((values > h).sum()), int((values < h).sum())
+            if above == len(values):
+                side = "todas acima"
+            elif below == len(values):
+                side = "todas abaixo"
+            elif above == below == 0:
+                side = "todas iguais"
+            else:
+                side = "misto"
+            row = {"module": label, "métrica": name, "humana": h}
+            for g, v in zip(gens["generation"].astype(int), gens[metric]):
+                row[f"gen{g}"] = v
+            row.update({
+                "min": values.min(),
+                "max": values.max(),
+                "amplitude": values.max() - values.min(),
+                "desvio": values.std(ddof=0),
+                "gerações acima da humana": above,
+                "gerações abaixo da humana": below,
+                "lado": side,
+            })
+            rows.append(row)
+    return pd.DataFrame(rows).round(4)
+
+
+def generation_variation_summary(variation: pd.DataFrame) -> pd.DataFrame:
+    """Por métrica: amplitude mediana/máxima entre gerações e em quantos módulos o lado muda."""
+    rows = []
+    for name, sub in variation.groupby("métrica", sort=False):
+        rows.append({
+            "métrica": name,
+            "n_módulos": len(sub),
+            "amplitude_mediana": sub["amplitude"].median(),
+            "amplitude_máxima": sub["amplitude"].max(),
+            "módulo da amplitude máxima": sub.loc[sub["amplitude"].idxmax(), "module"],
+            "módulos com lado misto": int((sub["lado"] == "misto").sum()),
+            "todas acima": int((sub["lado"] == "todas acima").sum()),
+            "todas abaixo": int((sub["lado"] == "todas abaixo").sum()),
+            "todas iguais": int((sub["lado"] == "todas iguais").sum()),
+        })
+    return pd.DataFrame(rows).round(4)
+
+
+def generation_plot(variation: pd.DataFrame):
+    """Por métrica: cada módulo com as 3 gerações do LLM (pontos) e a suíte humana (traço)."""
+    metrics = list(QP1_METRICS.values())
+    modules = sorted(variation["module"].unique())
+    fig, axes = plt.subplots(len(metrics), 1, figsize=(max(8, 0.9 * len(modules) + 2), 3 * len(metrics)),
+                             sharex=True)
+    gen_cols = [c for c in variation.columns if c.startswith("gen")]
+    for ax, name in zip(axes, metrics):
+        sub = variation[variation["métrica"] == name].set_index("module")
+        for i, module in enumerate(modules):
+            if module not in sub.index:
+                continue
+            r = sub.loc[module]
+            vals = [r[c] for c in gen_cols if pd.notna(r[c])]
+            ax.vlines(i, min(vals), max(vals), color=LLM_COLOR, alpha=0.4, linewidth=3)
+            ax.scatter([i] * len(vals), vals, color=LLM_COLOR, s=22, zorder=3,
+                       label="Gerações do LLM" if i == 0 else None)
+            ax.hlines(r["humana"], i - 0.3, i + 0.3, color=HUMAN_COLOR, linewidth=2.5, zorder=4,
+                      label="Suíte humana" if i == 0 else None)
+        ax.set_ylabel(name, fontsize=9)
+        if name != QP1_METRICS["assertion_density"]:
+            ax.set_ylim(-0.02, 1.05)
+        ax.grid(axis="y", alpha=0.3)
+    axes[0].legend(loc="lower left", fontsize=8)
+    axes[-1].set_xticks(range(len(modules)), modules, rotation=35, ha="right", fontsize=8)
+    fig.suptitle("Variação entre as 3 gerações do LLM, por módulo")
+    fig.tight_layout()
+    return fig
+
+
+# ---------------------------------------------------------------------------
 # QP2: tipos de defeito
 # ---------------------------------------------------------------------------
 
@@ -242,6 +337,13 @@ def main() -> None:
     qp1.to_csv(TABLES / "qp1_wilcoxon.csv", index=False)
     print("\nQP1\n", qp1.to_string(index=False))
     qp1_boxplot(pairs).savefig(FIGURES / "qp1_boxplots.png", dpi=150)
+
+    variation = generation_variation(data["metrics"])
+    variation.to_csv(TABLES / "qp1_variacao_geracoes.csv", index=False)
+    variation_summary = generation_variation_summary(variation)
+    variation_summary.to_csv(TABLES / "qp1_variacao_resumo.csv", index=False)
+    print("\nQP1 (variação entre gerações)\n", variation_summary.to_string(index=False))
+    generation_plot(variation).savefig(FIGURES / "qp1_geracoes.png", dpi=150)
 
     paired_modules = data["metrics"].loc[data["metrics"]["label"].isin(pairs["module"]), "module"].unique().tolist()
     survival = qp2_survival(data["mutants"], paired_modules)
