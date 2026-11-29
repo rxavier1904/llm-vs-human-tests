@@ -1,6 +1,6 @@
-# Compila o artigo: make (requer TeX Live com babel-portuguese, natbib e titlesec)
-artigo.pdf: artigo.tex referencias.bib figures/*.png
-	latexmk -pdf -interaction=nonstopmode artigo.tex
+# Compila o artigo: make (requer TeX Live com IEEEtran e babel-portuguese)
+main.pdf: main.tex referencias.bib tabelas/*.tex figuras/*
+	latexmk -pdf -interaction=nonstopmode main.tex
 
 clean:
 	latexmk -C

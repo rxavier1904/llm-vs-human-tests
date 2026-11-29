@@ -1,0 +1,450 @@
+% Artigo final -- Fundamentos de Testes de Software (2026.2), Equipe 13
+% Testes gerados por LLM vs. testes escritos por desenvolvedores.
+%
+% Compilação (na pasta paper/):
+%   latexmk -pdf main.tex
+% Os números das tabelas vêm de analysis/analise.py (tabelas em analysis/tables/).
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\addto\captionsbrazil{\renewcommand\refname{Referências}}
+
+\graphicspath{{figuras/}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  frame=single,
+  framerule=0.4pt,
+  aboveskip=4pt,
+  belowskip=4pt,
+  columns=fullflexible,
+  keepspaces=true,
+  literate={ã}{{\~a}}1 {á}{{\'a}}1 {ç}{{\c{c}}}1 {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1
+}
+
+\newcommand{\modulo}[1]{\texttt{#1}}
+% E-mails ainda não informados: trocar antes da entrega
+\newcommand{\emailpendente}{\textcolor{red}{[e-mail]}}
+
+\begin{document}
+
+\title{\includegraphics[height=1.6cm]{logo_cin.png}\\[4pt]
+Testes Gerados por IA São Tão Eficazes Quanto os Escritos por Humanos? Uma Avaliação com Teste de Mutação em Projetos Python Reais}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Danilo Regino Barrote}
+\IEEEauthorblockA{\textit{Centro de Informática - UFPE} \\
+Recife, Brazil \\
+drb@cin.ufpe.br}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Marcos Antonio de Queiroz}
+\IEEEauthorblockA{\textit{Centro de Informática - UFPE} \\
+Recife, Brazil \\
+\emailpendente}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Rafael Mendes Bezerra Xavier}
+\IEEEauthorblockA{\textit{Centro de Informática - UFPE} \\
+Recife, Brazil \\
+rmbx@cin.ufpe.br}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} Theo Barza}
+\IEEEauthorblockA{\textit{Centro de Informática - UFPE} \\
+Recife, Brazil \\
+\emailpendente}
+\and
+\IEEEauthorblockN{5\textsuperscript{th} Vitor Lacerda}
+\IEEEauthorblockA{\textit{Centro de Informática - UFPE} \\
+Recife, Brazil \\
+\emailpendente}
+}
+
+\maketitle
+
+% ----------------------------------------------------------------------------
+\begin{abstract}
+Testes unitários gerados por Modelos de Linguagem de Grande Porte (LLMs)
+costumam atingir cobertura alta, mas cobertura não garante que o comportamento
+do código seja verificado. Comparamos, em um estudo pareado, suítes geradas pelo
+Gemini 3.6 Flash com as suítes escritas pelos desenvolvedores de 14 módulos de
+quatro projetos Python consolidados (boltons, python-dateutil, humanize e
+marshmallow), analisados no último commit anterior a 2021, sem assistência de
+IA. Para cada módulo, fizemos três gerações com correção automática e avaliamos
+as duas suítes por cobertura, teste de mutação com o cosmic-ray e densidade de
+asserções. As suítes do LLM tiveram mutation score (mediana de 0,898 contra
+0,809; $p = 0{,}001$), cobertura de branch ($p = 0{,}007$) e de linha
+($p = 0{,}011$) significativamente maiores; a densidade de asserções não
+diferiu. O ganho, porém, se concentra nos módulos com suíte humana pequena ou
+incompleta. Todas as 42 gerações foram válidas, e 96\% dos testes passaram sem
+correção. Concluímos que o LLM completa suítes fracas mais do que supera suítes
+fortes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+geração de testes, modelos de linguagem, teste de mutação, cobertura de código,
+Python
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+% ----------------------------------------------------------------------------
+\section{Introdução}
+
+Assistentes de IA produzem, em segundos, uma suíte de testes completa para um
+módulo. Mas esses testes detectam defeitos de fato, ou só aparentam qualidade?
+A cobertura de código não responde a isso: ela indica o que foi executado, e não
+o que foi verificado, e não é fortemente correlacionada com a eficácia de uma
+suíte~\cite{inozemtseva2014}. O teste de mutação é uma medida mais rigorosa:
+introduz pequenas alterações (mutantes) no código e mede quantas a suíte
+detecta~\cite{papadakis2019}, e há evidência de que mutantes substituem bem
+defeitos reais~\cite{just2014}.
+
+A literatura não tem consenso. Estudos com modelos de 2023 relataram poucos
+testes que sequer executavam~\cite{schafer2024,yuan2024}, enquanto estudos de
+2026, com modelos recentes, encontraram testes de LLM comparáveis ou superiores
+aos humanos~\cite{leith2026,vathana2026}. Comparações desse tipo enfrentam dois
+problemas: suítes humanas recentes podem ter sido escritas com IA, e o modelo
+pode ter visto os testes originais no treinamento~\cite{leith2026}.
+
+Este trabalho compara suítes geradas por um LLM atual com as suítes dos
+desenvolvedores de 14 módulos Python, analisados antes da disseminação de
+assistentes de IA. As contribuições são:
+\begin{itemize}
+  \item uma comparação pareada de cobertura, mutation score e densidade de
+        asserções, em que a única variável é a autoria dos testes;
+  \item a análise das categorias de mutantes que sobrevivem a cada suíte;
+  \item a medida da validade dos testes gerados e do custo da correção
+        automática, com um controle de contaminação;
+  \item um repositório público com scripts, prompts, registros das chamadas ao
+        modelo e todos os dados coletados~\cite{equipe13_repo}.
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+\section{Motivação}
+\label{sec:motivacao}
+
+Testes gerados automaticamente podem conter asserções fracas, que executam o
+código sem verificar o resultado. Considere a função e o teste abaixo:
+
+\begin{lstlisting}
+def calcular_desconto(valor, cliente_vip):
+    if valor > 100 and cliente_vip:
+        return valor * 0.9
+    return valor
+
+def test_calcular_desconto():
+    assert calcular_desconto(200, True) > 0
+    assert calcular_desconto(50, False) > 0
+\end{lstlisting}
+
+O teste cobre 100\% das linhas e dos branches, mas um mutante que troque
+\texttt{valor > 100} por \texttt{valor >= 100}, ou \texttt{0.9} por
+\texttt{1.9}, sobrevive, porque as asserções só verificam que o resultado é
+positivo.
+
+\textbf{Limitações.} A cobertura mede execução, e não verificação, e por isso
+favorece quem escreve muitos testes rasos. O problema não é exclusivo da IA: no
+nosso estudo, a suíte original de \modulo{boltons/queueutils.py} tem duas
+funções de teste, com asserções exatas sobre a ordem de saída da fila, mas não
+exercita \texttt{peek}, os valores padrão de \texttt{pop} nem os argumentos
+inválidos. Ela cobre 84\% das linhas, mas só 57\% dos branches e 56\% dos
+mutantes.
+
+\textbf{Consequências.} Com cobertura alta, a equipe assume que o código está
+bem testado, e defeitos de valor-limite e de cálculo chegam à produção. Com a
+adoção de testes gerados por IA, é preciso saber se eles agravam o problema, com
+muitas asserções fracas, ou o reduzem, testando o que os desenvolvedores
+deixaram de fora.
+
+% ----------------------------------------------------------------------------
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Objetivo e questões de pesquisa}
+
+O objetivo é avaliar a eficácia de testes unitários gerados por LLM em
+comparação com testes escritos por desenvolvedores, usando cobertura e teste de
+mutação em projetos Python open-source. As questões de pesquisa são:
+\begin{itemize}
+  \item \textbf{QP1 (eficácia):} Qual a eficácia das suítes do LLM, em
+        cobertura de linha e de branch, mutation score e densidade de asserções,
+        em comparação com as suítes humanas dos mesmos módulos?
+  \item \textbf{QP2 (tipos de defeito):} Quais categorias de mutantes
+        sobrevivem a cada suíte, e há diferenças sistemáticas entre as autorias?
+  \item \textbf{QP3 (validade):} Que proporção dos testes gerados executa e
+        passa no código original, e quantas iterações de correção automática
+        são necessárias?
+\end{itemize}
+
+\subsection{Métricas de avaliação}
+
+A Tabela~\ref{tab:metricas} relaciona as questões às métricas, todas restritas
+ao arquivo do módulo. A densidade de asserções foi incluída porque a quantidade
+de asserções é correlacionada com a eficácia de uma suíte~\cite{zhang2015}; a
+similaridade com a suíte original serve como controle de contaminação. No
+mutation score, mutantes com timeout contam como mortos.
+
+\begin{table}[!t]
+\centering
+\caption{Métricas por questão de pesquisa.}
+\label{tab:metricas}
+\footnotesize
+\input{tabelas/metricas.tex}
+\end{table}
+
+\subsection{Seleção da amostra}
+
+Os repositórios foram analisados no último commit anterior a 01/01/2021, antes
+do GitHub Copilot (2021) e do ChatGPT (2022), para garantir que as suítes
+humanas não tiveram assistência de IA. Os critérios foram: ao menos 1.000
+estrelas e 3 anos de histórico, Python puro, testes em pytest sem rede e
+domínios distintos. Foram escolhidos boltons (utilitários), python-dateutil
+(datas), humanize (formatação de texto) e marshmallow (serialização). O
+sortedcontainers, previsto no plano, foi trocado pelo boltons por não ter
+módulos elegíveis.
+
+Um módulo é elegível se tem de 50 a 500 linhas, lógica não trivial e um arquivo
+de teste correspondente pelo nome (por exemplo, \modulo{easter.py} e
+\modulo{test\_easter.py}), heurística do TestGenEval~\cite{jain2025}. Esse
+arquivo é a suíte humana. A Tabela~\ref{tab:modulos} resume os 14 módulos.
+
+\begin{table}[!t]
+\centering
+\caption{Módulos analisados. Testes: funções de teste humanas. Mut.: mutantes,
+os mesmos para as duas suítes.}
+\label{tab:modulos}
+\footnotesize
+\input{tabelas/modulos.tex}
+\end{table}
+
+\subsection{Abordagem de coleta de dados}
+
+\textbf{Geração.} Usamos o \texttt{gemini-3.6-flash} (temperatura 1,0,
+\textit{top-p} 0,95), com parâmetros fixos durante todo o estudo. O prompt
+contém só o código do módulo e seu caminho de importação, sem os testes
+originais nem o nome do projeto, e pede uma suíte pytest que verifique as
+funções públicas e os casos de borda. Foram feitas 3 gerações independentes
+por módulo (42 no total). Em cada uma, se o pytest acusar erro ou falha, a
+saída é devolvida ao modelo para correção, por até 3 iterações; testes que ainda
+falham ou que são instáveis em 3 execuções são removidos. Nenhum teste foi
+corrigido à mão, e todas as chamadas foram registradas.
+
+\textbf{Medição.} Tudo rodou em Python 3.10, com pytest 8.4.2, coverage.py
+7.16.2 (com branch) e cosmic-ray 8.9.0, com configuração idêntica para todas as
+suítes. Os operadores foram agrupados em oito categorias: aritmético,
+comparação, constante, lógico, booleano, controle de fluxo, exceção e
+decorador. Mutantes equivalentes não foram classificados: como os mutantes são
+os mesmos para as duas suítes, eles não favorecem nenhuma delas. Para o
+controle de contaminação, cada suíte gerada foi comparada à original com o
+\texttt{difflib} e pela proporção de nomes de teste coincidentes.
+
+\textbf{Análise.} Na QP1, cada suíte humana foi comparada à média das 3
+gerações pelo teste de Wilcoxon pareado bilateral ($\alpha = 0{,}05$), com
+correção de Holm para as quatro métricas e tamanho de efeito rank-biserial
+($r$).
+
+% ----------------------------------------------------------------------------
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{QP1: eficácia}
+
+O LLM teve \textbf{cobertura de linha, de branch e mutation score
+significativamente maiores}, com efeito grande (Tabela~\ref{tab:qp1} e
+Fig.~\ref{fig:boxplots}). Em mutation score, ganhou em 12 dos 14 módulos. O
+resultado resiste à correção de Holm ($p$ ajustados de 0,005, 0,021 e 0,022) e
+à retirada dos dois módulos menores. A densidade de asserções não diferiu. As
+três gerações foram estáveis: a amplitude mediana do mutation score entre elas
+é de 0,01, e em nenhum módulo a geração muda o lado da comparação.
+
+\begin{table}[!t]
+\centering
+\caption{QP1: suíte humana vs. média das 3 gerações do LLM ($n = 14$):
+medianas, mediana da diferença, vitórias (LLM/humana/empates), Wilcoxon e
+tamanho de efeito.}
+\label{tab:qp1}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{tabelas/qp1.tex}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{qp1_boxplots.png}
+\caption{QP1: distribuição das métricas por suíte. Cada linha cinza liga a suíte
+humana de um módulo à média das gerações do LLM.}
+\label{fig:boxplots}
+\end{figure*}
+
+O efeito, porém, depende da suíte humana (Tabela~\ref{tab:qp1modulos}). Nos 6
+módulos em que ela já cobre 100\% das linhas, a mediana da diferença em
+mutation score é de +0,021; nos outros 8, de +0,250. Em \modulo{easter} e
+\modulo{isoparser}, cujas suítes humanas são extensas, o LLM fica ligeiramente
+abaixo.
+
+\begin{table}[!t]
+\centering
+\caption{Mutation score por módulo, ordenado pela diferença (LLM: média das 3
+gerações).}
+\label{tab:qp1modulos}
+\footnotesize
+\input{tabelas/qp1_modulos.tex}
+\end{table}
+
+\subsection{QP2: mutantes sobreviventes}
+
+O LLM deixou sobreviver menos mutantes em todas as categorias
+(Tabela~\ref{tab:qp2}). Comparação e constante são as mais difíceis para as
+duas suítes. Mutante a mutante, 368 (9,5\%) sobrevivem à suíte humana e às três
+gerações, 299 (7,7\%) só o LLM mata e 44 (1,1\%) só a humana mata. Por
+repositório, o LLM reduz a sobrevivência em quase todas as categorias no
+boltons, no marshmallow e no humanize, mas no python-dateutil as duas suítes
+ficam praticamente iguais.
+
+\begin{table}[!t]
+\centering
+\caption{QP2: taxa de sobrevivência por categoria de operador (LLM: média das 3
+gerações).}
+\label{tab:qp2}
+\footnotesize
+\input{tabelas/qp2.tex}
+\end{table}
+
+\subsection{QP3: validade e controle de contaminação}
+
+Todas as 42 gerações foram válidas, e nenhum teste foi descartado. Sem
+correção, 96,3\% dos testes já passam, mas 52\% das gerações têm ao menos uma
+falha (Tabela~\ref{tab:qp3}). Uma iteração resolve 90\% das gerações, e duas
+resolvem todas, com média de 0,62 iteração por geração. Em 5 gerações o modelo
+acrescentou testes durante a correção, por isso a taxa passa de 100\%.
+
+\begin{table}[!t]
+\centering
+\caption{QP3: testes que passam (\% do inicial) e gerações sem falhas após cada
+iteração de correção.}
+\label{tab:qp3}
+\footnotesize
+\input{tabelas/qp3.tex}
+\end{table}
+
+A similaridade textual com a suíte original fica abaixo de 0,07 em 13 dos 14
+módulos. A exceção é \modulo{humanize/number} (média de 0,23), em que uma
+geração repetiu os nomes da suíte humana por seguir o padrão
+\texttt{test\_<função>}; as outras duas não tiveram nomes em comum e obtiveram
+o mesmo mutation score.
+
+% ----------------------------------------------------------------------------
+\section{Discussão}
+\label{sec:discussao}
+
+\textbf{O LLM completa suítes fracas mais do que supera suítes fortes.} O ganho
+vem quase todo de módulos com suíte humana pequena: em
+\modulo{marshmallow/exceptions}, a suíte humana mata 1 de 10 mutantes, e o LLM
+mata 8; em \modulo{queueutils}, o LLM vai de 0,56 para 0,90 porque testa o que
+as duas funções humanas deixaram de fora. Onde a suíte humana é extensa, como as
+163 datas conhecidas de \modulo{easter.py}, ela ainda mata mutantes de constante
+que os 35 a 39 testes do LLM não matam. Na prática, o LLM é mais útil para
+completar suítes existentes do que para substituir uma suíte cuidadosa.
+
+\textbf{Cobertura e densidade enganam.} Em \modulo{marshmallow/decorators}, as
+duas suítes cobrem 100\% dos branches, mas o mutation score vai de 0,83 para
+1,00; em \modulo{easter}, o LLM cobre mais branches e mata menos mutantes, o
+que confirma Inozemtseva e Holmes~\cite{inozemtseva2014}. A densidade de
+asserções pune o estilo do LLM, de muitas funções curtas, e premia suítes com
+poucas funções longas, como \modulo{listutils} (densidade 10 e mutation score
+0,44). Não vimos nos dados o cenário da Seção~\ref{sec:motivacao}: a cobertura
+alta do LLM veio acompanhada de mutation score alto.
+
+\textbf{Parte dos sobreviventes é equivalente.} Em \modulo{easter.py}, trocar
+\texttt{y > 1600} por \texttt{y > 1599} ou \texttt{y > 1601} não muda nada,
+porque a correção aplicada dentro do \texttt{if} vale zero para 1600 e 1601. Em
+\modulo{queueutils.py}, \texttt{task is \_REMOVED} e
+\texttt{task == \_REMOVED} se comportam igual para o sentinela. O mutation
+score absoluto subestima as duas suítes, mas a comparação pareada não é
+afetada.
+
+\textbf{Validade muito acima dos primeiros estudos.} Os 96\% de testes que
+passam sem correção contrastam com menos da metade no
+TestPilot~\cite{schafer2024} e cerca de um quarto no ChatGPT~\cite{yuan2024}.
+Contribuem o modelo mais recente, os módulos pequenos enviados inteiros e a
+ausência de compilação em Python. Ainda assim, metade das gerações precisou do
+laço de correção, como observado no CoverUp~\cite{pizzorno2024} e no
+MuTAP~\cite{dakhel2024}.
+
+\textbf{Ameaças à validade.} O modelo pode ter visto os testes originais, mas a
+similaridade é baixa, e a vantagem é maior justamente onde havia pouco a
+memorizar. Os testes do LLM registram o comportamento atual do código, que pode
+ter defeitos~\cite{konstantinou2024}. A correspondência por nome pode deixar de
+fora testes humanos de outros arquivos. A amostra é pequena (14 módulos, um
+modelo, uma linguagem), os módulos de um mesmo projeto não são independentes, e
+o tamanho do efeito depende de quais suítes humanas entraram.
+
+% ----------------------------------------------------------------------------
+\section{Trabalhos relacionados}
+
+\textbf{Validade e correção iterativa.} Os primeiros estudos mostraram que boa
+parte dos testes gerados por LLM não executava~\cite{schafer2024,yuan2024}, o
+que motivou abordagens iterativas: o CoverUp~\cite{pizzorno2024} devolve ao
+modelo erros e trechos não cobertos, e o MuTAP~\cite{dakhel2024} inclui
+mutantes sobreviventes no prompt.
+
+\textbf{Avaliação em projetos reais.} O TestGenEval~\cite{jain2025} avalia
+testes de LLM em 11 repositórios Python com cobertura e mutação pelo
+cosmic-ray; dele adotamos a correspondência entre módulo e teste e a
+ferramenta. Cabral \emph{et al.}~\cite{cabral2025} compararam ChatGPT e
+DeepSeek com teste de mutação no Defects4J, com várias gerações por classe,
+como fazemos aqui.
+
+\textbf{Comparação com testes humanos.} Vathana \emph{et
+al.}~\cite{vathana2026} mostraram que testes do Gemini 2.5 Flash, com contexto
+sobre o defeito, detectaram 69\% dos bugs reais do BugsInPy, contra 17\% dos
+humanos, e Leith~\cite{leith2026} concluiu que testes de modelos Claude
+recentes não são inferiores às suítes do Django e do Pandas, apontando também o
+risco de contaminação. Konstantinou \emph{et al.}~\cite{konstantinou2024} e
+Haroon \emph{et al.}~\cite{haroon2026} mostraram que oráculos de LLM tendem a
+capturar o comportamento atual do código. Nosso trabalho se diferencia pelo
+corte temporal que garante a autoria humana, pela análise por categoria de
+operador, pela medida explícita de contaminação e por mostrar como o ganho
+varia com a força da suíte humana.
+
+% ----------------------------------------------------------------------------
+\section{Conclusões e trabalhos futuros}
+
+Em 14 módulos de quatro projetos Python, as suítes do Gemini 3.6 Flash
+superaram as humanas em cobertura e mutation score (QP1), deixaram sobreviver
+menos mutantes em todas as categorias, com comparação e constante como as mais
+difíceis (QP2), e foram todas válidas, com no máximo duas correções (QP3). O
+ganho, porém, vem de completar suítes humanas fracas; onde a suíte humana era
+extensa, o LLM empatou ou ficou um pouco abaixo.
+
+Como trabalhos futuros, propomos: ampliar a amostra para mais projetos,
+linguagens e modelos; medir o ganho da suíte humana combinada com a do LLM;
+classificar manualmente os 368 mutantes que sobrevivem a todas as suítes; e
+usar defeitos reais, como Leith~\cite{leith2026}, para reduzir a ameaça do
+oráculo. Scripts, dados e a análise que reproduz as tabelas estão no
+repositório do projeto~\cite{equipe13_repo}.
+
+% ----------------------------------------------------------------------------
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}

@@ -1,21 +1,16 @@
 # Artigo
 
-Artigo final do projeto, em LaTeX, no formato do modelo de artigos da SBC
-(A4, Times 12 pt, margens do modelo), com referências no estilo autor-ano.
+Artigo final do projeto, em LaTeX, no modelo IEEEtran (conference), o mesmo
+usado nos relatórios de projeto do CIn.
 
-- `artigo.tex`: texto do artigo
+- `main.tex`: texto do artigo
+- `tabelas/`: tabelas incluídas por `\input` (números de `analysis/analise.py`)
+- `figuras/`: logo do CIn e o boxplot da QP1 (gerado por `analysis/analise.py`)
 - `referencias.bib`: referências (todas conferidas na fonte original)
-- `apalike-ptbr.bst`: estilo `apalike` com conectivos em português
-- `figures/`: figura gerada por `python analysis/analise.py` (copiada de `analysis/figures/`)
-- `artigo.pdf`: versão compilada
+- `main.pdf`: versão compilada
 
-Para compilar (TeX Live com `babel-portuguese`, `natbib`, `titlesec` e `listings`):
+Para compilar: `make` (ou `latexmk -pdf main.tex`). No Overleaf, basta subir a
+pasta `paper/` como zip e compilar com pdfLaTeX.
 
-```bash
-cd paper
-make          # ou: latexmk -pdf artigo.tex
-```
-
-Os números do artigo vêm de `analysis/analise.py` e de `analysis/interpretacao.md`.
-Se os dados mudarem, rode a análise de novo, copie as figuras para `paper/figures/`
-e revise as tabelas do texto.
+Antes da entrega, troque os `[e-mail]` em vermelho na capa pelos e-mails de
+Marcos, Theo e Vitor.

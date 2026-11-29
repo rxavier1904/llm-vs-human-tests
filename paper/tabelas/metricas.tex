@@ -1,0 +1,12 @@
+\begin{tabular}{@{}l L{2.9cm} L{3.4cm}@{}}
+\toprule
+QP & Métrica (ferramenta) & Cálculo \\
+\midrule
+QP1 & Cobertura de linha e de branch (coverage.py) & Linhas e ramos exercitados / totais do módulo \\
+QP1 & Mutation score (cosmic-ray) & Mortos / (gerados $-$ incompetentes) \\
+QP1 & Densidade de asserções (AST) & Asserções / funções de teste \\
+QP2 & Sobrevivência por categoria (cosmic-ray) & Sobreviventes / mutantes da categoria, por suíte \\
+QP3 & Validade (pytest) & Testes que passam após 0 a 3 correções; descartados \\
+Contr. & Similaridade (difflib) & Texto e nomes de teste vs. suíte original \\
+\bottomrule
+\end{tabular}
