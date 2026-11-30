@@ -1,0 +1,15 @@
+{
+  "repo": "humanize",
+  "module": "src/humanize/number.py",
+  "generation": 1,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 82,
+  "tests_passing_iter0": 81,
+  "tests_passing_iter1": 82,
+  "iterations_used": 1,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 82,
+  "valid": true
+}

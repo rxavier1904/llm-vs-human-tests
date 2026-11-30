@@ -1,0 +1,14 @@
+{
+  "repo": "marshmallow",
+  "module": "src/marshmallow/exceptions.py",
+  "generation": 3,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 14,
+  "tests_passing_iter0": 14,
+  "iterations_used": 0,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 14,
+  "valid": true
+}

@@ -1,0 +1,16 @@
+{
+  "repo": "python-dateutil",
+  "module": "dateutil/easter.py",
+  "generation": 1,
+  "model": "gemini-3.6-flash",
+  "tests_initial": 34,
+  "tests_passing_iter0": 31,
+  "tests_passing_iter1": 36,
+  "tests_passing_iter2": 37,
+  "iterations_used": 2,
+  "collected": true,
+  "tests_removed_failing": 0,
+  "tests_removed_flaky": 0,
+  "tests_final": 37,
+  "valid": true
+}

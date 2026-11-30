@@ -32,7 +32,7 @@ Decisões principais:
 config/
   repos.yaml          repositórios, commits do snapshot, módulos e substituições
   llm.yaml            modelo e parâmetros do Gemini (fixos durante o estudo)
-  mutation.toml       configuração base do cosmic-ray
+  mutation.yaml       configuração base do cosmic-ray
 prompts/
   generate_tests.txt  prompt de geração
   fix_tests.txt       prompt do loop de correção
@@ -80,11 +80,25 @@ Use Linux ou **WSL** (quem está no Windows), para que todos rodem no mesmo tipo
 
 ## Como rodar a coleta
 
-Depois que o pipeline estiver pronto (Fase 1), a coleta de um módulo é:
+Os scripts rodam com o Python do venv do repositório analisado, que já tem as
+ferramentas do `requirements.txt`:
 
 ```bash
-python scripts/run_module.py --repo <repo> --module <caminho/do/modulo.py>
+PY=workdir/<repo>/.venv/bin/python
+
+# medições separadas (imprimem JSON)
+$PY scripts/run_coverage.py  --repo <repo> --module <caminho/do/modulo.py> --suite human
+$PY scripts/run_mutation.py  --repo <repo> --module <caminho/do/modulo.py> --suite human
+$PY scripts/assert_density.py <arquivo_de_teste.py>
+$PY scripts/similarity.py --original <teste_original.py> --generated <teste_gerado.py>
+
+# pipeline completo do módulo: grava results/metrics.csv e results/mutants.csv
+$PY scripts/run_module.py --repo <repo> --module <caminho/do/modulo.py>
 ```
+
+A mutação é a etapa lenta: o cosmic-ray roda a suíte uma vez por mutante (744
+mutantes e 6,5 minutos em `dateutil/easter.py`). Não rode duas mutações ao mesmo
+tempo no mesmo repositório, porque o cosmic-ray altera o arquivo do módulo.
 
 Os resultados vão para `results/` e `generated_tests/`. Suba-os numa branch `data/<repo>` e abra um PR.
 
@@ -93,12 +107,12 @@ Os resultados vão para `results/` e `generated_tests/`. Suba-os numa branch `da
 | Pessoa | Repositório da coleta | Frente transversal |
 | --- | --- | --- |
 | Rafa | (dono do pipeline) | `checkout_snapshot`, `generate_llm`, `run_module`, consolidação dos dados |
-| Danilo | sortedcontainers | `run_coverage`, `run_mutation`, categorias de operadores |
+| Danilo | boltons | `run_coverage`, `run_mutation`, categorias de operadores |
 | Theo | python-dateutil | `assert_density`, `similarity` |
 | Ton | humanize | Notebook de análise |
 | Vitor | marshmallow | Artigo e apresentação |
 
-Reservas, caso algum repositório não passe nos critérios: toolz e boltons.
+Reserva, caso algum repositório não passe nos critérios: toolz. O sortedcontainers foi substituído pelo boltons (motivo em `config/repos.yaml`).
 
 ## Cronograma
 

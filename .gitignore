@@ -23,3 +23,7 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# Saídas regeneráveis da análise (python analysis/analise.py)
+analysis/figures/
+analysis/tables/

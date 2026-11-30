@@ -1,0 +1,5 @@
+# CSVs e notebooks sempre com LF, mesmo quando a coleta roda no Windows
+*.csv text eol=lf
+*.ipynb text eol=lf
+*.py text eol=lf
+*.md text eol=lf
